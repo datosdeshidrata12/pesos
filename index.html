@@ -47,6 +47,19 @@ input:focus,select:focus,textarea:focus,button:focus-visible{outline:2px solid v
 .chip .ck{font-size:11px;opacity:.75}
 .rac{display:grid;grid-template-columns:52px 1fr 108px;align-items:center;gap:10px;padding:9px 14px;border-bottom:1px solid var(--line)}
 .rac:last-child{border-bottom:0}
+.quick{display:grid;grid-template-columns:repeat(auto-fit,minmax(88px,1fr));gap:8px;padding:12px 14px;align-items:end}
+.quick label{font-size:12px;font-weight:700;display:flex;flex-direction:column;gap:4px}
+.quick input{text-align:center;font-weight:700;font-size:18px;padding:10px 6px}
+.quick .qbtn{border:0;border-radius:10px;background:var(--brand);color:var(--brand-ink);font:800 15px var(--f-d);padding:13px 10px;cursor:pointer}
+.qlog{padding:0 14px 12px;display:flex;flex-wrap:wrap;gap:6px}
+.qlog span{font-size:12px;border-radius:999px;padding:4px 10px;background:var(--brand-soft);font-variant-numeric:tabular-nums}
+.qlog span.up{background:var(--up-soft);color:var(--up)}.qlog span.hi{background:var(--warn-soft);color:var(--warn)}
+.rac.pair{grid-template-columns:52px 1fr 1fr}
+.rac.pair .pv2{grid-column:2/4;font-size:12px;color:var(--muted);margin-top:-4px}
+.edbtn{border:1.5px solid var(--line);background:var(--bg);color:var(--fg);border-radius:9px;padding:6px 10px;font:600 12.5px var(--f-b);cursor:pointer;align-self:flex-start}
+.erac{display:grid;grid-template-columns:1fr auto;gap:8px;align-items:center;padding:8px 14px;border-bottom:1px solid var(--line)}
+.erac:last-child{border-bottom:0}.erac small{color:var(--muted);font-size:12px}
+.erac button{border:1.5px solid var(--up);color:var(--up);background:none;border-radius:8px;padding:6px 10px;font:700 12px var(--f-b);cursor:pointer}
 .rac .rn{font-family:var(--f-d);font-weight:800;font-size:15px}
 .rac .prev{font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums;line-height:1.35}
 .rac input{text-align:right;font-variant-numeric:tabular-nums;padding:10px}
@@ -244,9 +257,11 @@ table.mt{border-collapse:collapse;font-size:12.5px;font-variant-numeric:tabular-
   <section id="v-pesar">
     <div class="card">
       <div class="field"><label for="qN">Buscar N° de muestra</label><input id="qN" inputmode="numeric" placeholder="Ej. 14" autocomplete="off"><span class="hint" id="qHint"></span></div>
-      <div class="field"><label for="selM">Muestra</label><select id="selM"></select><span class="hint" id="mInfo"></span></div>
+      <div class="field"><label for="selM">Muestra</label><select id="selM"></select><span class="hint" id="mInfo"></span><button type="button" class="edbtn" id="bEdit" hidden>Editar muestra</button></div>
       <div class="field"><span class="lab">Etapa</span><div class="chips" id="etapas"></div></div>
     </div>
+    <h2 id="qTitle" hidden>Anotar por N° de racimo <small style="text-transform:none;letter-spacing:0;font-weight:600">(en el orden que lleguen)</small></h2>
+    <div class="card" id="qCard" hidden><div class="quick" id="quick"></div><div class="qlog" id="qlog"></div></div>
     <h2 id="racTitle">Racimos</h2>
     <div class="card" id="racs"></div>
     <div class="card"><div class="sumrow" id="sum"></div></div>
@@ -270,11 +285,13 @@ table.mt{border-collapse:collapse;font-size:12.5px;font-variant-numeric:tabular-
         <div class="field"><label for="nTurno">Turno</label><select id="nTurno"><option>DIURNO</option><option>NOCTURNO</option></select></div>
         <div class="field"><label for="nFundo">Fundo</label><input id="nFundo" list="dlFundo" autocomplete="off"><datalist id="dlFundo"></datalist></div>
         <div class="field"><label for="nLote">Lote</label><input id="nLote" inputmode="numeric"></div>
-        <div class="field"><label for="nR">N° de racimos</label><input id="nR" inputmode="numeric" value="10"></div>
+        <div class="field" id="nRbox"><label for="nR">N° de racimos</label><input id="nR" inputmode="numeric" value="0"></div>
       </div>
       <div class="field"><label for="nObs">Observaciones</label><textarea id="nObs" rows="2"></textarea></div>
     </div>
-    <p class="note">Al guardar se crea la muestra con sus racimos R1, R2… y pasas directo a pesar <b>Campo</b>.</p>
+    <p class="note" id="nNote">Pon 0 racimos si prefieres crearlos al anotar (por N° de racimo, en el orden que lleguen). Al guardar pasas directo a pesar <b>Campo + Recepción</b>.</p>
+    <h2 id="eRacT" hidden>Racimos de la muestra</h2>
+    <div class="card" id="eRac" hidden></div>
   </section>
 
   <!-- PENDIENTES -->
@@ -619,7 +636,10 @@ const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth
 const num=v=>v==null||v===''||isNaN(v)?null:Number(v);
 const pct=v=>v==null?'–':(v*100).toFixed(2).replace('.',',')+'%';
 function toast(t){const e=$('toast');e.textContent=t;e.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>e.hidden=true,2600)}
-const sorted=()=>Object.entries(M).sort((a,b)=>(b[1].fecha||'').localeCompare(a[1].fecha||'')||(b[1].n||0)-(a[1].n||0));
+const sorted=()=>Object.entries(M).sort((a,b)=>(b[1].n||0)-(a[1].n||0)); // por N° de muestra, el más alto primero
+let editId=null;
+const rnum=t=>parseInt(String(t||'').replace(/\D/g,''))||0;
+const isPair=k=>k===0||k===1;
 const label=m=>'#'+m.n+' · '+(m.variedad||'—')+' · '+fmtD(m.fecha)+' · '+(m.packing||'');
 const stageDone=(m,k)=>m.racimos.length>0&&m.racimos.every(r=>num(r.w[k])!=null);
 const stageAny=(m,k)=>m.racimos.some(r=>num(r.w[k])!=null);
@@ -654,12 +674,12 @@ window.addEventListener('online',()=>pushAll());window.addEventListener('offline
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)pushAll()});setInterval(pushAll,30000);
 $('sync').onclick=()=>{if(!API){show('exp');return}if(!navigator.onLine){toast('Sin señal: se sube cuando vuelva');return}pushAll(true)};
 $('apiUrl').value=API;
-$('apiUrl').addEventListener('change',e=>{API=e.target.value.trim();LS.set('ccp_api',API);lastOk='';if(API){Object.keys(NEWM).forEach(id=>Q[id]=true);LOG.forEach(x=>Q[x.id]=true);saveLocal();toast('Enlace guardado: subiendo lo anotado aquí');pushAll(true)}setSync()});
+$('apiUrl').addEventListener('change',e=>{API=e.target.value.trim();LS.set('ccp_api',API);lastOk='';if(API){Object.keys(M).forEach(id=>Q[id]=true);saveLocal();toast('Enlace guardado: subiendo todas las muestras de este equipo');pushAll(true)}setSync()});
 if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
 
 /* ---------- vistas ---------- */
 function show(v){view=v;['pesar','nueva','pend','comp','exp'].forEach(x=>{$('v-'+x).hidden=x!==v;$('t-'+x).setAttribute('aria-selected',x===v)});
-  $('bgTxt').textContent=v==='nueva'?'Crear muestra':'Guardar';
+  if(v!=='nueva')editId=null;$('bgTxt').textContent=v==='nueva'?(editId?'Guardar cambios':'Crear muestra'):'Guardar';
   $('bGuardar').hidden=v==='pend'||v==='exp'||v==='comp';$('bNueva').hidden=v==='nueva';document.querySelector('.bar').hidden=v==='comp';renderAll();window.scrollTo(0,0)}
 ['pesar','nueva','pend','comp','exp'].forEach(x=>$('t-'+x).onclick=()=>show(x));
 $('bNueva').onclick=()=>show('nueva');
@@ -669,14 +689,22 @@ function fillSel(){const s=$('selM'),list=sorted();s.textContent='';
   list.forEach(([id,m])=>{const o=document.createElement('option');o.value=id;o.textContent=label(m)+(Q[id]?'  (por subir)':'');s.appendChild(o)});
   if(curM&&M[curM])s.value=curM;else curM=''}
 function renderPesar(){fillSel();const m=M[curM];const E=$('etapas');E.textContent='';$('racs').textContent='';$('sum').textContent='';
-  $('addR').hidden=!m;$('mInfo').textContent=m?[m.turno,m.fundo,m.lote?'Lote '+m.lote:'',m.racimos.length+' racimos',m.obs].filter(Boolean).join(' · '):'';
+  $('addR').hidden=!m;$('bEdit').hidden=!m;$('qTitle').hidden=$('qCard').hidden=!m;$('mInfo').textContent=m?[m.turno,m.fundo,m.lote?'Lote '+m.lote:'',m.racimos.length+' racimos',m.obs].filter(Boolean).join(' · '):'';
   if(!m){$('racTitle').textContent='Racimos';const d=document.createElement('div');d.className='empty';d.textContent='Escoge una muestra para anotar sus pesos.';$('racs').appendChild(d);return}
   if(curE==null)curE=nextStage(m);
-  ST.forEach((n,k)=>{const b=document.createElement('button');b.type='button';b.className='chip';b.setAttribute('aria-pressed',k===curE);
-    b.textContent=n;if(stageDone(m,k)){const c=document.createElement('span');c.className='ck';c.textContent='✓';b.appendChild(c)}
+  ST.forEach((n,k)=>{if(k===1)return;const pair=k===0;const b=document.createElement('button');b.type='button';b.className='chip';b.setAttribute('aria-pressed',pair?isPair(curE):k===curE);
+    b.textContent=pair?'Campo + Recepción':n;if(pair?(stageDone(m,0)&&stageDone(m,1)):stageDone(m,k)){const c=document.createElement('span');c.className='ck';c.textContent='✓';b.appendChild(c)}
     b.onclick=()=>{curE=k;renderPesar()};E.appendChild(b)});
+  $('bEdit').hidden=false;renderQuick(m);
   const due=DUE[curE]?' · toca el '+fmtD(addDays(m.fecha,DUE[curE])):'';
-  $('racTitle').textContent='Peso '+ST[curE]+' (g)'+due;
+  $('racTitle').textContent=(isPair(curE)?'Peso Campo y Recepción (g)':'Peso '+ST[curE]+' (g)'+due);
+  if(isPair(curE)){m.racimos.forEach((r,i)=>{const row=document.createElement('div');row.className='rac pair';
+      const rn=document.createElement('div');rn.className='rn';rn.textContent=r.r||('R'+(i+1));
+      const mk=(k,ph)=>{const inp=document.createElement('input');inp.type='text';inp.inputMode='decimal';inp.placeholder=ph;inp.id='w'+k+'_'+i;const v=num(r.w[k]);inp.value=v==null?'':String(v).replace('.',',');return inp};
+      const a=mk(0,'Campo'),b=mk(1,'Recep.'),pv=document.createElement('div');pv.className='pv2';
+      const upd=()=>{const c=num(a.value.replace(',','.')),d=num(b.value.replace(',','.'));pv.textContent='';if(c!=null&&d!=null&&c>0){const f=document.createElement('span');const l=(c-d)/c;if(d>c){f.className='flag up';f.textContent='sube '+String(+(d-c).toFixed(2)).replace('.',',')+' g'}else{f.className=l>0.05?'flag hi':'';f.textContent='baja '+pct(l)+(l>0.05?' (más de 5%)':'')}pv.appendChild(f)}};
+      [a,b].forEach(x=>x.addEventListener('input',()=>{editing=true;upd();summary()}));upd();
+      row.append(rn,a,b,pv);$('racs').appendChild(row)});summary();renderTable();return}
   m.racimos.forEach((r,i)=>{const row=document.createElement('div');row.className='rac';
     const rn=document.createElement('div');rn.className='rn';rn.textContent=r.r||('R'+(i+1));
     const pv=document.createElement('div');pv.className='prev';
@@ -699,8 +727,29 @@ function renderTable(){const m=M[curM];$('tblTitle').hidden=$('tblCard').hidden=
   const S=$('tblSum');S.textContent='';const add=(t,n,cls)=>{const sp=document.createElement('span');sp.className='pill '+cls;sp.textContent=n+' '+t;S.appendChild(sp)};
   if(a.up)add(a.up===1?'peso sube':'pesos suben',a.up,'late');if(a.hi)add(a.hi===1?'baja más de 5%':'bajan más de 5%',a.hi,'soon');if(a.miss)add(a.miss===1?'peso falta':'pesos faltan',a.miss,'late');
   if(!a.up&&!a.hi&&!a.miss){const sp=document.createElement('span');sp.textContent='Todos los pesos bajan y no falta ninguno hasta '+ST[Math.max(0,a.last)]+'.';S.appendChild(sp)}}
-function readInputs(){const m=M[curM];return m.racimos.map((r,i)=>{const e=$('w_'+i);return e?num(e.value.replace(',','.')):null})}
-function summary(){const m=M[curM];if(!m)return;const vals=readInputs();let pk=curE-1;
+function readInputs(k){const m=M[curM];return m.racimos.map((r,i)=>{const e=isPair(curE)?$('w'+(k==null?1:k)+'_'+i):$('w_'+i);return e?num(e.value.replace(',','.')):null})}
+/* pasa lo escrito en la lista a la muestra y registra cambios */
+function commitInputs(){const m=M[curM];if(!m)return 0;let ch=0;const ks=isPair(curE)?[0,1]:[curE];
+  ks.forEach(k=>{const vals=readInputs(k);vals.forEach((v,i)=>{if(i>=m.racimos.length)return;const old=num(m.racimos[i].w[k]);if(old!==v&&!(old==null&&v==null)){LOG.push({id:curM,r:m.racimos[i].r,k,v,t:Date.now()});m.racimos[i].w[k]=v;ch++}})});
+  if(ch){saveLog();m.editado=new Date().toISOString();if(API)Q[curM]=true;saveLocal()}editing=false;return ch}
+/* anotar por N° de racimo, en el orden que llegan */
+function renderQuick(m){const Q2=$('quick');Q2.textContent='';const pair=isPair(curE);
+  const f=(id,lab,ph)=>{const l=document.createElement('label');l.append(lab);const i=document.createElement('input');i.id=id;i.inputMode='decimal';i.autocomplete='off';i.placeholder=ph;l.appendChild(i);Q2.appendChild(l);return i};
+  const ir=f('qR','N° racimo','Ej. 8');const iw=pair?[f('qC','Peso campo','g'),f('qE','Peso recepción','g')]:[f('qW','Peso '+ST[curE],'g')];
+  const b=document.createElement('button');b.type='button';b.className='qbtn';b.textContent='Anotar';Q2.appendChild(b);
+  const go=()=>{const n=rnum(ir.value);if(!n){toast('Escribe el N° de racimo');ir.focus();return}
+    const ks=pair?[0,1]:[curE];const vals=iw.map(x=>num(x.value.replace(',','.')));if(vals.every(v=>v==null)){toast('Escribe el peso');iw[0].focus();return}
+    commitInputs();let rc=m.racimos.find(x=>rnum(x.r)===n);if(!rc){rc={r:'R'+n,w:Array(9).fill(null)};m.racimos.push(rc)}
+    ks.forEach((k,j)=>{const v=vals[j];if(v==null)return;if(num(rc.w[k])!==v){LOG.push({id:curM,r:rc.r,k,v,t:Date.now()});rc.w[k]=v}});
+    saveLog();m.editado=new Date().toISOString();if(API)Q[curM]=true;saveLocal();
+    let msg=rc.r+' · '+vals.map(v=>v==null?'–':String(v).replace('.',',')).join(' / ');let cls='';
+    const kk=ks[ks.length-1],v=num(rc.w[kk]);let pk=kk-1;while(pk>=0&&num(rc.w[pk])==null)pk--;const p=pk>=0?num(rc.w[pk]):null;
+    if(p&&v!=null){if(v>p){cls='up';msg+=' · sube'}else if((p-v)/p>0.05){cls='hi';msg+=' · baja '+pct((p-v)/p)}}
+    QLOG.unshift({msg,cls});QLOG=QLOG.slice(0,8);renderPesar();pushAll();setTimeout(()=>{const x=$('qR');if(x)x.focus()},30)};
+  b.onclick=go;[ir].concat(iw).forEach((x,i,arr)=>x.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();if(i<arr.length-1)arr[i+1].focus();else go()}}));
+  const L=$('qlog');L.textContent='';QLOG.forEach(o=>{const sp=document.createElement('span');sp.className=o.cls;sp.textContent='✓ '+o.msg;L.appendChild(sp)})}
+let QLOG=[];
+function summary(){const m=M[curM];if(!m)return;const vals=readInputs(isPair(curE)?1:curE);let pk=isPair(curE)?0:curE-1;
   const ls=[];m.racimos.forEach((r,i)=>{let k=pk;while(k>=0&&num(r.w[k])==null)k--;const p=k>=0?num(r.w[k]):null,v=vals[i];if(p&&v!=null)ls.push((p-v)/p)});
   const done=vals.filter(v=>v!=null).length;const S=$('sum');S.textContent='';
   const a=document.createElement('span');a.append('Anotados ');const b1=document.createElement('b');b1.textContent=done+' de '+vals.length;a.appendChild(b1);
@@ -710,27 +759,25 @@ $('qN').addEventListener('input',e=>{const q=e.target.value.replace(/\D/g,'');$(
   const f=Object.entries(M).find(([,m])=>String(m.n)===q);if(f){if(curM!==f[0]){curM=f[0];LS.set('ccp_curM',curM);curE=null;editing=false;renderPesar()}}else $('qHint').textContent='No hay muestra #'+q+' todavía.'});
 $('qP').addEventListener('input',renderPend);
 $('selM').onchange=e=>{curM=e.target.value;LS.set('ccp_curM',curM);curE=null;editing=false;renderPesar()};
-$('addR').onclick=()=>{const m=M[curM];if(!m)return;const vals=readInputs();vals.forEach((v,i)=>{m.racimos[i].w[curE]=v});
+$('addR').onclick=()=>{const m=M[curM];if(!m)return;commitInputs();
   const used=m.racimos.map(r=>parseInt((r.r||'').replace(/\D/g,''))||0);m.racimos.push({r:'R'+(Math.max(0,...used)+1),w:Array(9).fill(null)});renderPesar();
-  const last=$('w_'+(m.racimos.length-1));if(last)last.focus()};
+  const last=$((isPair(curE)?'w0_':'w_')+(m.racimos.length-1));if(last)last.focus()};
 
 function savePesar(){const m=M[curM];if(!m){toast('Primero escoge una muestra');return}
-  const vals=readInputs();if(vals.every(v=>v==null)&&!m.racimos.some(r=>num(r.w[curE])!=null)){toast('No hay pesos para guardar');return}
-  vals.forEach((v,i)=>{const old=num(m.racimos[i].w[curE]);if(old!==v&&!(old==null&&v==null)){LOG.push({id:curM,r:m.racimos[i].r,k:curE,v,t:Date.now()})}m.racimos[i].w[curE]=v});saveLog();m.editado=new Date().toISOString();if(API)Q[curM]=true;saveLocal();editing=false;
-  const done=stageDone(m,curE);toast(ST[curE]+' guardado en este equipo');
-  if(done&&curE<8&&curE<5)curE++;renderPesar();pushAll()}
+  commitInputs();const pair=isPair(curE);const done=pair?(stageDone(m,0)&&stageDone(m,1)):stageDone(m,curE);toast((pair?'Campo y Recepción':ST[curE])+' guardado en este equipo');
+  if(done&&curE<5)curE=pair?2:curE+1;renderPesar();pushAll()}
 
 /* nueva */
-function prepNueva(){if($('nFecha').value)return;$('nFecha').value=today();const d=new Date();$('nHora').value=String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');
+function prepNueva(){if(editId)return;if($('nFecha').value)return;$('nFecha').value=today();const d=new Date();$('nHora').value=String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');
   const ns=Object.values(M).map(m=>+m.n||0);$('nN').value=(ns.length?Math.max(...ns):0)+1}
 function fillLists(){const pk=$('nPack');if(!pk.options.length)PACKS.forEach(p=>{const o=document.createElement('option');o.textContent=p;pk.appendChild(o)});
   const vs=[...new Set(VARS.concat(Object.values(M).map(m=>m.variedad).filter(Boolean)))].sort();const dv=$('dlVar');dv.textContent='';vs.forEach(v=>{const o=document.createElement('option');o.value=v;dv.appendChild(o)});
   const fs=[...new Set(FUNDOS.concat(Object.values(M).map(m=>m.fundo).filter(Boolean)))].sort();const df=$('dlFundo');df.textContent='';fs.forEach(v=>{const o=document.createElement('option');o.value=v;df.appendChild(o)})}
-function saveNueva(){const n=parseInt($('nN').value),nr=Math.min(40,Math.max(1,parseInt($('nR').value)||10));const v=$('nVar').value.trim().toUpperCase();
+function saveNueva(){if(editId)return saveEdit();const n=parseInt($('nN').value),nr=Math.min(40,Math.max(0,parseInt($('nR').value)||0));const v=$('nVar').value.trim().toUpperCase();
   if(!n){toast('Falta el N° de muestra');return}if(!v){toast('Falta la variedad');return}if(!$('nFecha').value){toast('Falta la fecha');return}
   const id='m'+n;if(M[id]){toast('Ya existe la muestra #'+n);return}
   M[id]={n,fecha:$('nFecha').value,hora:$('nHora').value,packing:$('nPack').value,variedad:v,turno:$('nTurno').value,fundo:$('nFundo').value.trim().toUpperCase(),lote:$('nLote').value.trim(),obs:$('nObs').value.trim(),
-    racimos:Array.from({length:nr},(_,i)=>({r:'R'+(i+1),w:Array(9).fill(null)})),creado:new Date().toISOString()};
+    racimos:Array.from({length:nr},(_,i)=>({r:'R'+(i+1),w:Array(9).fill(null)})),creado:new Date().toISOString()};QLOG=[];
   NEWM[id]=true;saveLog();if(API)Q[id]=true;saveLocal();curM=id;LS.set('ccp_curM',id);curE=0;['nFecha','nN','nLote','nObs'].forEach(x=>$(x).value='');toast('Muestra #'+n+' creada');show('pesar');pushAll()}
 
 /* pendientes */
@@ -785,7 +832,7 @@ function sheetXml(rows){ // rows: [{m,rc,first}] ; estilos: 1 fecha, 2 hora, 3 %
   return x+'</sheetData></worksheet>'}
 function logXml(){let x='<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><cols><col min="1" max="6" width="16" customWidth="1"/></cols><sheetData>';
   const H=['N° MUESTRA','VARIEDAD','RACIMO','ETAPA','PESO','ANOTADO'];x+='<row r="1">'+H.map((h,i)=>'<c r="'+cn(i)+'1" t="inlineStr" s="4"><is><t>'+h+'</t></is></c>').join('')+'</row>';
-  LOG.filter(e=>M[e.id]).forEach((e,j)=>{const R=j+2,m=M[e.id];x+='<row r="'+R+'"><c r="A'+R+'"><v>'+m.n+'</v></c><c r="B'+R+'" t="inlineStr"><is><t>'+xesc(m.variedad)+'</t></is></c><c r="C'+R+'" t="inlineStr"><is><t>'+xesc(e.r)+'</t></is></c><c r="D'+R+'" t="inlineStr"><is><t>'+ST[e.k]+'</t></is></c>'+(e.v==null?'':'<c r="E'+R+'"><v>'+e.v+'</v></c>')+'<c r="F'+R+'" t="inlineStr"><is><t>'+new Date(e.t).toLocaleString('es-PE')+'</t></is></c></row>'});
+  LOG.filter(e=>M[e.id]&&e.k>=0).forEach((e,j)=>{const R=j+2,m=M[e.id];x+='<row r="'+R+'"><c r="A'+R+'"><v>'+m.n+'</v></c><c r="B'+R+'" t="inlineStr"><is><t>'+xesc(m.variedad)+'</t></is></c><c r="C'+R+'" t="inlineStr"><is><t>'+xesc(e.r)+'</t></is></c><c r="D'+R+'" t="inlineStr"><is><t>'+ST[e.k]+'</t></is></c>'+(e.v==null?'':'<c r="E'+R+'"><v>'+e.v+'</v></c>')+'<c r="F'+R+'" t="inlineStr"><is><t>'+new Date(e.t).toLocaleString('es-PE')+'</t></is></c></row>'});
   return x+'</sheetData></worksheet>'}
 function rowsOf(ids){const out=[];ids.map(id=>M[id]).filter(Boolean).sort((a,b)=>(a.fecha||'').localeCompare(b.fecha||'')||a.n-b.n).forEach(m=>m.racimos.forEach((rc,i)=>out.push({m,rc,first:i===0})));return out}
 async function buildXlsx(){const z=new JSZip();
@@ -840,8 +887,26 @@ async function importar(f){if(!window.JSZip){toast('Falta el lector de Excel: ab
     toast(fromMaster?('Tu Excel: '+cnt+' muestras · '+nNew+' nuevas aquí · '+nW+' pesos al día'):('Del celular: '+nNew+' muestras nuevas · '+nW+' pesos cargados'));renderAll();setSync()}catch(e){toast('No pude leer ese archivo. Debe ser .xlsx')}}
 $('fImp').addEventListener('change',e=>{const f=e.target.files[0];if(f)importar(f);e.target.value=''});
 
+/* editar muestra */
+function openEdit(){const m=M[curM];if(!m)return;commitInputs();editId=curM;fillLists();
+  $('nFecha').value=m.fecha||'';$('nHora').value=m.hora||'';$('nN').value=m.n;$('nPack').value=m.packing||'';$('nVar').value=m.variedad||'';$('nTurno').value=m.turno||'DIURNO';$('nFundo').value=m.fundo||'';$('nLote').value=m.lote||'';$('nObs').value=m.obs||'';
+  show('nueva')}
+function renderEditRac(){const box=$('eRac');box.textContent='';const m=editId&&M[editId];$('eRacT').hidden=box.hidden=!m;$('nRbox').hidden=!!m;$('nNote').hidden=!!m;if(!m)return;
+  if(!m.racimos.length){const d=document.createElement('div');d.className='empty';d.textContent='Sin racimos todavía.';box.appendChild(d);return}
+  m.racimos.forEach((r,i)=>{const row=document.createElement('div');row.className='erac';const l=document.createElement('div');const inp=document.createElement('input');inp.value=r.r;inp.style.maxWidth='110px';inp.id='er_'+i;
+    const sm=document.createElement('small');sm.textContent=' '+r.w.filter(v=>num(v)!=null).length+' pesos';l.append(inp,sm);
+    const del=document.createElement('button');del.type='button';del.textContent='Quitar';del.onclick=()=>{if(del.dataset.ok){m.racimos.splice(i,1);LOG.push({id:editId,r:r.r,k:-1,v:null,t:Date.now()});saveLog();if(API)Q[editId]=true;saveLocal();renderEditRac();toast(r.r+' quitado')}else{del.dataset.ok=1;del.textContent='¿Seguro? toca otra vez'}};
+    row.append(l,del);box.appendChild(row)})}
+function saveEdit(){const m=M[editId];if(!m){editId=null;return}const n=parseInt($('nN').value);const v=$('nVar').value.trim().toUpperCase();
+  if(!n){toast('Falta el N° de muestra');return}if(!v){toast('Falta la variedad');return}
+  let id=editId;const nid='m'+n;if(nid!==editId){if(M[nid]){toast('Ya existe la muestra #'+n);return}M[nid]=m;delete M[editId];if(NEWM[editId]){delete NEWM[editId];NEWM[nid]=true}else NEWM[nid]=true;LOG.forEach(x=>{if(x.id===editId)x.id=nid});if(Q[editId]){delete Q[editId]}id=nid}
+  Object.assign(m,{n,fecha:$('nFecha').value,hora:$('nHora').value,packing:$('nPack').value,variedad:v,turno:$('nTurno').value,fundo:$('nFundo').value.trim().toUpperCase(),lote:$('nLote').value.trim(),obs:$('nObs').value.trim(),editado:new Date().toISOString()});
+  m.racimos.forEach((r,i)=>{const e=$('er_'+i);if(e&&e.value.trim()&&e.value.trim()!==r.r){r.r=e.value.trim().toUpperCase()}});
+  if(!NEWM[id])LOG.push({id,r:'',k:-1,v:null,t:Date.now()});
+  saveLog();if(API)Q[id]=true;saveLocal();curM=id;LS.set('ccp_curM',id);editId=null;['nFecha','nN','nLote','nObs'].forEach(x=>$(x).value='');toast('Muestra #'+n+' actualizada');show('pesar');pushAll()}
+$('bEdit').onclick=openEdit;
 $('bGuardar').onclick=()=>{if(view==='pesar')savePesar();else if(view==='nueva')saveNueva()};
-function renderAll(){if(view==='pesar')renderPesar();else if(view==='nueva'){fillLists();prepNueva()}else if(view==='pend')renderPend();else if(view==='comp')compRender($('v-comp'),M,{clickable:true,onOpen:id=>{curM=id;LS.set('ccp_curM',id);curE=null;show('pesar')}});else renderExp()}
+function renderAll(){if(view==='pesar')renderPesar();else if(view==='nueva'){fillLists();prepNueva();renderEditRac()}else if(view==='pend')renderPend();else if(view==='comp')compRender($('v-comp'),M,{clickable:true,onOpen:id=>{curM=id;LS.set('ccp_curM',id);curE=null;show('pesar')}});else renderExp()}
 renderAll();setSync();pushAll();
 </script>
 
