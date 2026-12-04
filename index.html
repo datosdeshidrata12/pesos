@@ -1,0 +1,848 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#2f6b4f">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
+<title>Control de Pesos Deshidratación</title>
+<style>
+html,body{margin:0}:root{padding-top:env(safe-area-inset-top,0px)}[hidden]{display:none!important}
+/* Layout: app de campo de una columna; cabecera fija, contenido, barra inferior con Guardar */
+:root{
+  --bg:#f3f5f2; --card:#ffffff; --fg:#17201a; --muted:#5d6b62; --line:#d6ddd7;
+  --brand:#2f6b4f; --brand-ink:#ffffff; --brand-soft:#e2efe7;
+  --up:#b3261e; --up-soft:#fbe4e2; --warn:#8a5a00; --warn-soft:#fdf0d2; --ok:#1f6b3a;
+  --f-d:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif; --f-b:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0f1512;--card:#18211c;--fg:#e8eee9;--muted:#9aa9a0;--line:#2b3830;--brand:#4f9a74;--brand-ink:#08110c;--brand-soft:#1d3327;--up:#ff8a80;--up-soft:#3a1c1a;--warn:#f0c060;--warn-soft:#3a2f12;--ok:#7fd49c;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0f1512;--card:#18211c;--fg:#e8eee9;--muted:#9aa9a0;--line:#2b3830;--brand:#4f9a74;--brand-ink:#08110c;--brand-soft:#1d3327;--up:#ff8a80;--up-soft:#3a1c1a;--warn:#f0c060;--warn-soft:#3a2f12;--ok:#7fd49c;color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font-family:var(--f-b);font-size:15px;padding-bottom:calc(150px + env(safe-area-inset-bottom,0px))}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--brand)}
+header{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--brand);color:var(--brand-ink);padding-block:12px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.hrow{display:flex;align-items:center;gap:10px;justify-content:space-between;max-width:720px;margin:0 auto}
+h1{font-family:var(--f-d);font-weight:800;font-size:17px;margin:0;letter-spacing:.02em;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sync{display:inline-flex;align-items:center;gap:6px;background:rgba(255,255,255,.16);border-radius:999px;padding:6px 11px;font-size:13px;font-weight:600;white-space:nowrap;border:0;color:inherit;font-family:inherit;cursor:pointer}
+.sync .dot{width:9px;height:9px;border-radius:50%;background:#9be7b4}
+.sync.pend .dot{background:#ffd166}.sync.off .dot{background:#ff9b8f}
+main{max-width:720px;margin:0 auto;padding-block:12px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:12px}
+.tabs{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:4px}
+.tabs button{border:0;background:none;padding:10px 2px;border-radius:9px;font:600 12.5px var(--f-b);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--muted);cursor:pointer}
+.tabs button[aria-selected="true"]{background:var(--brand-soft);color:var(--fg)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px}
+.field{display:flex;flex-direction:column;gap:6px;padding:12px 14px;border-bottom:1px solid var(--line)}
+.field:last-child{border-bottom:0}
+.field.inline{flex-direction:row;align-items:center;justify-content:space-between;gap:12px}
+label,.lab{font-weight:700;font-size:14px}
+.hint{font-size:12px;color:var(--muted)}
+input,select,textarea{font:500 16px var(--f-b);color:var(--fg);background:var(--bg);border:1.5px solid var(--line);border-radius:9px;padding:11px 12px;width:100%;min-width:0}
+input:focus,select:focus,textarea:focus,button:focus-visible{outline:2px solid var(--brand);outline-offset:1px}
+.inline input,.inline select{max-width:190px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:0}
+.grid2 .field:nth-child(odd){border-right:1px solid var(--line)}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{border:1.5px solid var(--line);background:var(--bg);color:var(--fg);border-radius:999px;padding:8px 12px;font:600 13px var(--f-b);cursor:pointer;display:inline-flex;gap:6px;align-items:center}
+.chip[aria-pressed="true"]{background:var(--brand);border-color:var(--brand);color:var(--brand-ink)}
+.chip .ck{font-size:11px;opacity:.75}
+.rac{display:grid;grid-template-columns:52px 1fr 108px;align-items:center;gap:10px;padding:9px 14px;border-bottom:1px solid var(--line)}
+.rac:last-child{border-bottom:0}
+.rac .rn{font-family:var(--f-d);font-weight:800;font-size:15px}
+.rac .prev{font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums;line-height:1.35}
+.rac input{text-align:right;font-variant-numeric:tabular-nums;padding:10px}
+.flag{display:inline-block;border-radius:6px;padding:1px 6px;font-size:11px;font-weight:700;margin-top:2px}
+.flag.up{background:var(--up-soft);color:var(--up)}.flag.hi{background:var(--warn-soft);color:var(--warn)}
+.sumrow{display:flex;justify-content:space-between;gap:10px;padding:12px 14px;font-size:13px;color:var(--muted);flex-wrap:wrap}
+.sumrow b{color:var(--fg);font-variant-numeric:tabular-nums}
+.bar{position:fixed;left:0;right:0;bottom:0;z-index:6;background:var(--card);border-top:1px solid var(--line);padding-top:12px;padding-bottom:calc(12px + env(safe-area-inset-bottom,0px));padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.bar .in{max-width:720px;margin:0 auto;display:grid;grid-template-columns:1fr 1.4fr;gap:12px}
+.btn{border-radius:14px;padding:15px 10px;font:800 17px var(--f-d);cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px;letter-spacing:.01em}
+.btn.sec{background:var(--card);color:var(--fg);border:2px solid var(--fg)}
+.btn.pri{background:var(--brand);color:var(--brand-ink);border:2px solid var(--brand)}
+.btn:disabled{opacity:.45;cursor:default}
+.small{border:1.5px dashed var(--line);background:none;color:var(--muted);border-radius:10px;padding:10px;font:600 14px var(--f-b);cursor:pointer;width:100%}
+.list .it{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:12px 14px;border-bottom:1px solid var(--line);cursor:pointer;background:none;border-left:0;border-right:0;border-top:0;width:100%;text-align:left;color:var(--fg);font:inherit}
+.list .it:last-child{border-bottom:0}
+.it .t{font-weight:700}.it .s{font-size:12.5px;color:var(--muted);margin-top:2px}
+.pill{border-radius:999px;padding:4px 10px;font-size:12px;font-weight:700;white-space:nowrap}
+.pill.late{background:var(--up-soft);color:var(--up)}.pill.soon{background:var(--warn-soft);color:var(--warn)}.pill.wait{background:var(--brand-soft);color:var(--fg)}
+.dots{display:flex;gap:3px;margin-top:6px}.dots i{width:14px;height:5px;border-radius:3px;background:var(--line)}.dots i.on{background:var(--brand)}
+h2{font-family:var(--f-d);font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin:6px 2px 0}
+.note{font-size:13px;color:var(--muted);line-height:1.5;padding:12px 14px}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(100px + env(safe-area-inset-bottom,0px));background:var(--fg);color:var(--bg);padding:10px 16px;border-radius:10px;font-weight:600;font-size:14px;z-index:20;max-width:90vw}
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.empty{padding:20px 14px;color:var(--muted);font-size:14px;text-align:center}
+.tw{overflow-x:auto;-webkit-overflow-scrolling:touch}
+table.mt{border-collapse:collapse;font-size:12.5px;font-variant-numeric:tabular-nums;min-width:100%}
+.mt th,.mt td{padding:7px 6px;text-align:right;border-top:1px solid var(--line);white-space:nowrap}
+.mt th{font-size:11px;color:var(--muted);font-weight:700;text-transform:uppercase;cursor:pointer}
+.mt th.cur{color:var(--fg);box-shadow:inset 0 -2px 0 var(--brand)}
+.mt td:first-child,.mt th:first-child{text-align:left;font-weight:800;position:sticky;left:0;background:var(--card)}
+.mt td.up{background:var(--up-soft);color:var(--up);font-weight:800}
+.mt td.hi{background:var(--warn-soft);color:var(--warn);font-weight:700}
+.mt td.miss{color:var(--up);font-size:11px;font-weight:700}
+.mt td.na{color:var(--line)}
+.legend{display:flex;flex-wrap:wrap;gap:12px;padding:10px 14px;font-size:12px;color:var(--muted);border-top:1px solid var(--line)}
+.legend span{display:inline-flex;align-items:center;gap:5px}.lg{width:12px;height:12px;border-radius:3px;display:inline-block}
+.lg.up{background:var(--up-soft);border:1.5px solid var(--up)}.lg.hi{background:var(--warn-soft);border:1.5px solid var(--warn)}.lg.miss{border:1.5px dashed var(--up)}
+.tags{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+/* Comparativo: colores de etapas (secuencia campo → frío) y campañas (como tu Excel: gris, naranja, azul) */
+:root{--heat:#e0453a;--s0:#9cc5a1;--s1:#5fae7b;--s2:#2f8a6a;--s3:#2c6e8f;--s4:#3b4f9a;--s5:#8a5fb0;--c24:#a3a9a6;--c25:#ec8a2f;--c26:#1f5b99}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--s0:#a8d5ad;--s1:#6cc08b;--s2:#3fa682;--s3:#4a9cc4;--s4:#6f84d6;--s5:#b48ae0;--c24:#8b918e;--c25:#f39a48;--c26:#5aa2ea}}
+:root[data-theme="dark"]{--s0:#a8d5ad;--s1:#6cc08b;--s2:#3fa682;--s3:#4a9cc4;--s4:#6f84d6;--s5:#b48ae0;--c24:#8b918e;--c25:#f39a48;--c26:#5aa2ea}
+.cmp-kpis{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+@media (min-width:640px){.cmp-kpis{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.cmp-kpi{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:3px;min-width:0}
+.cmp-kpi span{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--muted)}
+.cmp-kpi b{font-size:22px;font-variant-numeric:tabular-nums;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cmp-kpi small{font-size:12px;color:var(--muted)}
+.cmp-card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;display:flex;flex-direction:column;gap:8px;min-width:0}
+.cmp-card h3{margin:0;font-size:15px;line-height:1.3}
+.cmp-card h3 small{font-weight:600;color:var(--muted);font-size:12px;margin-left:4px}
+.cmp-note{margin:0;font-size:12px;color:var(--muted);line-height:1.45}
+.cmp-sub{margin:4px 0 0;font-size:12px;font-weight:700}
+.cmp-empty{color:var(--muted);font-size:13px;margin:6px 0}
+.cmp-svg svg{width:100%;max-width:640px;height:auto;display:block}
+.cmp-svg text{font-family:inherit}
+.cmp-lbl{font-size:11.5px;fill:var(--fg)}.cmp-lbl.b{font-weight:800}
+.cmp-val{font-size:12px;font-weight:700;fill:var(--fg)}.cmp-val.b{font-weight:800}
+.cmp-mini{font-size:9px;fill:var(--muted)}.cmp-mini.b{fill:var(--fg);font-weight:800}
+.cmp-axis{stroke:var(--line);stroke-width:1}
+.cmp-leg{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:12px;color:var(--muted)}
+.cmp-leg span{display:inline-flex;align-items:center;gap:5px}.cmp-leg i{width:11px;height:11px;border-radius:3px;display:inline-block}
+.cmp-alerts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.cmp-al{border-radius:10px;padding:10px;display:flex;flex-direction:column;gap:2px;min-width:0}
+.cmp-al b{font-size:24px;font-variant-numeric:tabular-nums}
+.cmp-al span{font-size:11.5px;line-height:1.35}
+.cmp-al.up{background:var(--up-soft);color:var(--up)}.cmp-al.hi{background:var(--warn-soft);color:var(--warn)}.cmp-al.miss{background:var(--brand-soft);color:var(--fg)}
+.cmp-chips{display:flex;flex-wrap:wrap;gap:6px}
+.cmp-chip{border:1.5px solid var(--line);background:var(--bg);color:var(--fg);border-radius:999px;padding:6px 10px;font:600 12px inherit;font-family:inherit;cursor:pointer}
+.cmp-chip.up{border-color:var(--up);color:var(--up)}.cmp-chip.hi{border-color:var(--warn);color:var(--warn)}
+.cmp-more{font-size:12px;color:var(--muted);align-self:center}
+.cmp-diff{display:flex;flex-direction:column;gap:3px;font-size:12.5px;color:var(--muted)}
+.cmp-diff b{color:var(--fg)}
+.cmp-tw{overflow-x:auto}
+.cmp-t{border-collapse:collapse;width:100%;font-size:12px;font-variant-numeric:tabular-nums}
+.cmp-t th,.cmp-t td{padding:7px 6px;text-align:right;border-top:1px solid var(--line);white-space:nowrap}
+.cmp-t th{font-size:10.5px;text-transform:uppercase;color:var(--muted)}
+.cmp-t td:first-child,.cmp-t th:first-child{text-align:left;font-weight:700;position:sticky;left:0;background:var(--card)}
+.cmp-t tr.avg td{font-weight:800}
+
+.cmp-pills{display:flex;gap:6px;overflow-x:auto;padding-bottom:2px;scrollbar-width:none}
+.cmp-pill{flex:none;border:1.5px solid var(--line);background:var(--bg);color:var(--fg);border-radius:999px;padding:7px 12px;font:600 12.5px inherit;font-family:inherit;cursor:pointer}
+.cmp-pill[aria-pressed="true"]{background:var(--brand);border-color:var(--brand);color:var(--brand-ink)}
+.cmp-walk{display:flex;flex-direction:column;position:relative;margin-top:4px}
+.cmp-step{display:grid;grid-template-columns:14px minmax(0,1.1fr) minmax(0,1.6fr) auto;align-items:center;gap:10px;padding:9px 0;border-top:1px solid var(--line);position:relative}
+.cmp-step.start{border-top:0}
+.cmp-dot{width:12px;height:12px;border-radius:50%;background:var(--fg);box-shadow:0 0 0 3px var(--card)}
+.cmp-step.miss .cmp-dot{background:transparent;border:2px dashed var(--muted)}
+.cmp-step.start .cmp-loss,.cmp-step.miss .cmp-loss{display:none}
+.cmp-step.start{grid-template-columns:14px minmax(0,1fr) auto}.cmp-step.miss{grid-template-columns:14px minmax(0,1fr) auto}
+.cmp-sl{display:flex;flex-direction:column;min-width:0}.cmp-sl b{font-size:13.5px}.cmp-sl small{font-size:11px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cmp-loss{display:flex;flex-direction:column;gap:4px;min-width:0}
+.cmp-loss span{font-size:13px;font-weight:800;color:var(--fg);white-space:nowrap;font-variant-numeric:tabular-nums;order:-1}
+.cmp-loss em{font-style:normal;font-weight:600;color:var(--muted);margin-left:4px}
+.cmp-loss i{display:block;height:8px;border-radius:4px;box-shadow:inset 0 0 0 999px rgba(0,0,0,0)}
+.cmp-sv{font-size:13px;font-variant-numeric:tabular-nums;text-align:right;white-space:nowrap}
+.cmp-step.miss .cmp-sv{color:var(--muted)}
+.cmp-walksum{margin-top:6px;padding:10px 12px;border-radius:10px;background:var(--brand-soft);font-size:13px;line-height:1.45}
+.cmp-heat{border-collapse:separate;border-spacing:3px;width:100%;font-size:12px;font-variant-numeric:tabular-nums}
+.cmp-heat th{font-size:10.5px;text-transform:uppercase;color:var(--muted);font-weight:700;padding:4px;text-align:center;white-space:nowrap}
+.cmp-heat th:first-child{text-align:left}
+.cmp-heat td{padding:8px 6px;text-align:center;border-radius:6px;white-space:nowrap;background:color-mix(in srgb,var(--heat) calc(var(--a,0)*100%),transparent)}
+.cmp-heat td.dk{color:#fff;font-weight:700}
+.cmp-heat td:first-child{text-align:left;font-weight:700;background:none;position:sticky;left:0;background:var(--card)}
+.cmp-heat td.na{color:var(--muted);background:none}
+.cmp-heat td.tot{font-weight:800;background:none}
+.cmp-heat tr.avg td{font-weight:800;background:none;border-top:2px solid var(--line)}
+.cmp-hrow{cursor:pointer}.cmp-hrow:hover td:first-child{text-decoration:underline}
+
+.cmp-state{border-collapse:collapse;width:100%;font-size:12.5px;font-variant-numeric:tabular-nums}
+.cmp-state th{font-size:10.5px;text-transform:uppercase;color:var(--muted);text-align:left;padding:6px;white-space:nowrap}
+.cmp-state td{padding:7px 6px;border-top:1px solid var(--line);white-space:nowrap;vertical-align:middle}
+.cmp-state td:first-child{font-weight:700;position:sticky;left:0;background:var(--card)}
+.cmp-state td small{color:var(--muted);font-size:11px}
+.cmp-prog{display:inline-block;width:46px;height:7px;border-radius:4px;background:var(--line);vertical-align:middle;margin-right:5px;overflow:hidden}
+.cmp-prog i{display:block;height:100%;background:var(--brand);border-radius:4px}
+.cmp-tag{display:inline-block;padding:3px 8px;border-radius:999px;background:var(--brand-soft);font-size:11.5px;font-weight:700}
+
+.cmp-seg{display:flex;gap:6px;flex-wrap:wrap}
+
+.cmp-dleg{display:flex;gap:14px;flex-wrap:wrap;font-size:12.5px;color:var(--muted);padding:0 2px}
+.cmp-dleg span{display:inline-flex;align-items:center;gap:6px}.cmp-dleg i{width:11px;height:11px;border-radius:50%;display:inline-block}
+.cmp-dots{display:flex;flex-direction:column}
+.cmp-drow{display:grid;grid-template-columns:minmax(78px,30%) minmax(0,1fr) 52px 66px;align-items:center;gap:8px;padding:9px 0;border-top:1px solid var(--line)}
+.cmp-drow:first-child{border-top:0}
+.cmp-dl{font-size:13px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cmp-dt{position:relative;height:16px;background:linear-gradient(var(--line),var(--line)) center/100% 1px no-repeat}
+.cmp-dline{position:absolute;top:50%;height:3px;margin-top:-1.5px;background:var(--muted);opacity:.45;border-radius:2px}
+.cmp-dp{position:absolute;top:50%;width:12px;height:12px;margin:-6px 0 0 -6px;border-radius:50%;box-shadow:0 0 0 2px var(--card)}
+.cmp-dp.c0{background:var(--c24)}.cmp-dp.c1{background:var(--c25)}.cmp-dp.c2{background:var(--c26);width:15px;height:15px;margin:-7.5px 0 0 -7.5px;z-index:1}
+.cmp-dv{font-size:13px;font-weight:800;text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.cmp-dv em{font-style:normal;font-weight:500;font-size:11px;color:var(--muted)}
+.cmp-dd{font-size:11.5px;font-weight:700;border-radius:999px;padding:3px 6px;text-align:center;white-space:nowrap;font-variant-numeric:tabular-nums}
+.cmp-dd.up{background:var(--up-soft);color:var(--up)}.cmp-dd.dn{background:var(--brand-soft);color:var(--fg)}.cmp-dd.na{color:var(--muted)}
+.cmp-dk{margin-left:auto}.cmp-dk b{padding:1px 5px}
+
+.cmp-story ul{margin:0;padding-left:18px;display:flex;flex-direction:column;gap:6px;font-size:14px;line-height:1.45}
+.cmp-story b.r{color:var(--up)}.cmp-story b.g{color:var(--ok,var(--brand))}
+.cmp-bars{display:flex;flex-direction:column;gap:12px}
+.cmp-bk{display:flex;flex-direction:column;gap:4px;padding-top:10px;border-top:1px solid var(--line)}
+.cmp-bk:first-child{border-top:0;padding-top:0}
+.cmp-bh{font-size:14px;font-weight:800;display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+.cmp-tr{font-size:11px;font-weight:700;border-radius:999px;padding:2px 8px;background:var(--bg);color:var(--muted)}
+.cmp-tr.r{background:var(--up-soft);color:var(--up)}.cmp-tr.g{background:var(--brand-soft);color:var(--fg)}
+.cmp-br{display:grid;grid-template-columns:56px minmax(0,1fr) 54px;align-items:center;gap:8px}
+.cmp-by{font-size:11.5px;color:var(--muted);font-variant-numeric:tabular-nums}
+.cmp-bt{height:12px;border-radius:6px;background:var(--bg);overflow:hidden}
+.cmp-bt i{display:block;height:100%;border-radius:6px}
+.cmp-bv{font-size:12.5px;text-align:right;font-variant-numeric:tabular-nums;color:var(--muted)}
+.cmp-bv em{font-style:normal;font-size:11px}
+.cmp-br.now .cmp-by,.cmp-br.now .cmp-bv{color:var(--fg);font-weight:800}
+.cmp-br.now .cmp-bt{height:16px}
+
+.cmp-grid{stroke:var(--line);stroke-width:1;stroke-dasharray:2 4;opacity:.7}
+.cmp-trend{fill:none;stroke:var(--muted);stroke-width:2;stroke-linejoin:round}
+.cmp-trend.up{stroke:var(--up)}.cmp-trend.dn{stroke:var(--ok,#2e9d5b)}
+.cmp-tdot{fill:var(--card);stroke:var(--muted);stroke-width:1.6}.cmp-tdot.up{stroke:var(--up)}.cmp-tdot.dn{stroke:var(--ok,#2e9d5b)}
+.cmp-colv{font-size:10.5px;font-weight:800;fill:var(--fg)}
+.cmp-arrow{font-size:10.5px;font-weight:800;fill:var(--muted)}.cmp-arrow.up{fill:var(--up)}.cmp-arrow.dn{fill:var(--ok,#2e9d5b)}
+.cmp-leg i.ln{width:16px;height:3px;border-radius:2px}.cmp-leg i.ln.up{background:var(--up)}.cmp-leg i.ln.dn{background:var(--ok,#2e9d5b)}
+
+.cmp-in{font-size:9.5px;font-weight:700;fill:#fff;opacity:.95}.cmp-in.now{font-weight:800}
+.cmp-out{font-size:9.5px;font-weight:700;fill:var(--muted)}.cmp-out.now{fill:var(--fg);font-weight:800}
+
+.cmp-scroll{overflow-x:auto;-webkit-overflow-scrolling:touch;padding-bottom:4px}
+.cmp-scroll svg{display:block;height:auto;max-width:none;margin:0 auto}
+.cmp-sep{stroke:var(--line);stroke-dasharray:2 4}
+.cmp-na{font-size:10px;fill:var(--muted)}
+.cmp-cv{font-size:9.5px;font-weight:600;fill:var(--muted)}.cmp-cv.now{font-size:10.5px;font-weight:800;fill:var(--fg)}
+.cmp-cl{font-size:12.5px;font-weight:700;fill:var(--fg)}
+.cmp-arrow{font-size:11.5px}
+.cmp-ru{color:var(--up)}.cmp-gd{color:var(--ok,#2e9d5b)}
+@media (min-width:720px){.cmp-swipe{display:none}}
+
+#v-comp{display:flex;flex-direction:column;gap:12px}
+#v-comp[hidden]{display:none!important}
+</style>
+</head><body>
+
+
+<header><div class="hrow"><h1>Pesos Deshidratación</h1><button class="sync" id="sync" type="button" title="Sincronizar ahora"><span class="dot"></span><span id="syncTxt">Cargando…</span></button></div></header>
+
+<main>
+  <div class="tabs" role="tablist">
+    <button role="tab" id="t-pesar" aria-selected="true">Pesar</button>
+    <button role="tab" id="t-nueva" aria-selected="false">Nueva</button>
+    <button role="tab" id="t-pend" aria-selected="false">Pendientes</button>
+    <button role="tab" id="t-comp" aria-selected="false">Gráficos</button>
+    <button role="tab" id="t-exp" aria-selected="false">Excel</button>
+  </div>
+
+  <!-- PESAR -->
+  <section id="v-pesar">
+    <div class="card">
+      <div class="field"><label for="qN">Buscar N° de muestra</label><input id="qN" inputmode="numeric" placeholder="Ej. 14" autocomplete="off"><span class="hint" id="qHint"></span></div>
+      <div class="field"><label for="selM">Muestra</label><select id="selM"></select><span class="hint" id="mInfo"></span></div>
+      <div class="field"><span class="lab">Etapa</span><div class="chips" id="etapas"></div></div>
+    </div>
+    <h2 id="racTitle">Racimos</h2>
+    <div class="card" id="racs"></div>
+    <div class="card"><div class="sumrow" id="sum"></div></div>
+    <button class="small" id="addR" type="button">+ Agregar racimo</button>
+    <h2 id="tblTitle" hidden>Toda la muestra</h2>
+    <div class="card" id="tblCard" hidden><div class="sumrow" id="tblSum"></div><div class="tw"><table class="mt" id="mTable"></table></div>
+      <div class="legend"><span><i class="lg up"></i>sube (debería bajar)</span><span><i class="lg hi"></i>baja más de 5%</span><span><i class="lg miss"></i>falta</span></div></div>
+  </section>
+
+  <!-- NUEVA -->
+  <section id="v-nueva" hidden>
+    <div class="card">
+      <div class="grid2">
+        <div class="field"><label for="nFecha">Fecha</label><input type="date" id="nFecha"></div>
+        <div class="field"><label for="nHora">Hora de cosecha</label><input type="time" id="nHora"></div>
+        <div class="field"><label for="nN">N° muestra</label><input id="nN" inputmode="numeric"></div>
+        <div class="field"><label for="nPack">Packing</label><select id="nPack"></select></div>
+      </div>
+      <div class="field"><label for="nVar">Variedad</label><input id="nVar" list="dlVar" autocomplete="off" placeholder="Escoger o escribir"><datalist id="dlVar"></datalist></div>
+      <div class="grid2">
+        <div class="field"><label for="nTurno">Turno</label><select id="nTurno"><option>DIURNO</option><option>NOCTURNO</option></select></div>
+        <div class="field"><label for="nFundo">Fundo</label><input id="nFundo" list="dlFundo" autocomplete="off"><datalist id="dlFundo"></datalist></div>
+        <div class="field"><label for="nLote">Lote</label><input id="nLote" inputmode="numeric"></div>
+        <div class="field"><label for="nR">N° de racimos</label><input id="nR" inputmode="numeric" value="10"></div>
+      </div>
+      <div class="field"><label for="nObs">Observaciones</label><textarea id="nObs" rows="2"></textarea></div>
+    </div>
+    <p class="note">Al guardar se crea la muestra con sus racimos R1, R2… y pasas directo a pesar <b>Campo</b>.</p>
+  </section>
+
+  <!-- PENDIENTES -->
+  <section id="v-pend" hidden>
+    <p class="note" style="padding:0 2px">Primero las muestras con algún peso que <b>sube</b>, luego las que tienen etapas o racimos que <b>faltan</b>. La fecha que toca se cuenta desde la fecha de la muestra (Día 20, 40 y 60).</p>
+    <div class="card"><div class="field"><label for="qP">Buscar N° de muestra</label><input id="qP" inputmode="numeric" placeholder="Todas" autocomplete="off"></div></div>
+    <div class="card list" id="pendList"></div>
+  </section>
+
+  <!-- GRÁFICOS / COMPARATIVO -->
+  <section id="v-comp" hidden></section>
+
+  <!-- AJUSTES / EXCEL -->
+  <section id="v-exp" hidden>
+    <div class="card">
+      <div class="field"><span class="lab">Pasar a mi Excel</span><span class="hint" id="eInfo"></span></div>
+      <div class="field"><button class="btn pri" id="bExp" type="button">Exportar Excel</button>
+        <span class="hint">Sale un Excel con las columnas de tu <b>bd deshidratación</b> y sus fórmulas. En la PC se descarga (búscalo en Descargas); en el celular se abre el menú de compartir.</span></div>
+      <div class="field" id="doneBox" hidden><button class="btn sec" id="bDone" type="button">Ya lo pasé a mi Excel</button>
+        <span class="hint">Tócalo cuando ya pegaste los datos. Así el próximo Excel trae solo lo nuevo.</span></div>
+    </div>
+    <div class="card">
+      <div class="field"><label for="fImp">Cargar un Excel (del celular o tu Excel principal)</label><input id="fImp" type="file" accept=".xlsx,.xlsm,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel.sheet.macroEnabled.12">
+        <span class="hint">Escoge el Excel que exportó el celular (pesos_…xlsx) o tu DESHIDRATACION 2026-2027. Se <b>unen</b> los datos: agrega muestras nuevas y completa pesos, nunca borra nada.</span></div>
+    </div>
+    <h2>Muestras en este equipo</h2>
+    <div class="card list" id="allList"></div>
+    <details class="card" style="padding:0"><summary class="note" style="cursor:pointer">Opcional: subir solo a una hoja de Google</summary>
+      <div class="field"><label for="apiUrl">Enlace de la hoja (Apps Script)</label><input id="apiUrl" type="url" placeholder="https://script.google.com/macros/s/…/exec" autocomplete="off"><span class="hint">Déjalo vacío si trabajas con Exportar Excel.</span></div>
+    </details>
+  </section>
+</main>
+
+<div class="bar"><div class="in">
+  <button class="btn sec" id="bNueva" type="button">+1 Nueva</button>
+  <button class="btn pri" id="bGuardar" type="button"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M5 3h11l5 5v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zm7 16a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM6 5v4h9V5H6z"/></svg><span id="bgTxt">Guardar</span></button>
+</div></div>
+<div class="toast" id="toast" hidden></div>
+
+<script src="jszip.min.js"></script>
+<script>
+/* ===== Comparativo de deshidratación (mismas reglas que el COMPARATIVO del Excel) =====
+   compRender(el, muestras, opts)
+   muestras: { id: {n, fecha, variedad, racimos:[{r, w:[campo,recep,gas,aire,cmp,pref,d20,d40,d60]}]} }
+   - % por etapa = (anterior − siguiente) / anterior, promedio por variedad solo con valores entre 0% y 5%
+   - Frío 30 días = promedio %DIA 20 (filas con DIA 40) + promedio DIA 30 (filas con DIA 20 y DIA 40),
+     DIA 30 = ((DIA 20 − DIA 40) / 2) / DIA 20   (igual que 2025)
+   - Promedio general = promedio de las variedades; total = suma de las etapas promedio
+*/
+const CMP_HIST = [["2025-26", "TIMPSON", 0.001633, 0.000827, 0.001481, 0.0035, 0.008891, 0.026856, 0.043189], ["2025-26", "ALLISON", 0.001257, 0.00105, 0.001139, 0.002445, 0.006412, 0.019084, 0.031387], ["2025-26", "SUGRA 49", 0.009204, 0.001027, 0.001396, 0.002233, 0.00891, 0.022315, 0.045085], ["2025-26", "SUGRA 57", 0.001105, 0.000524, 0.001119, 0.002805, 0.008115, 0.018368, 0.032037], ["2025-26", "COTTON CANDY", 0.003855, 0.000947, 0.0016, 0.003075, 0.011229, 0.01921, 0.039916], ["2025-26", "CANDY HEARTS", 0.001708, 0.001595, 0.001344, 0.003558, 0.008421, 0.016756, 0.033382], ["2025-26", "RED GLOBE", 0.001751, 0.000543, 0.000819, 0.001924, 0.004713, 0.018502, 0.028252], ["2025-26", "APPLAUSE", 0.001252, 0.001078, 0.001236, 0.002978, 0.008526, 0.028109, 0.043179], ["2025-26", "BEBOP", 0.002698, 0.000324, 9.1e-05, 0.002325, 0.005168, 0.019563, 0.030169], ["2025-26", "SABLE SEEDLESS", 0.005359, 0.001787, 0.002175, 0.003372, 0.011645, 0.026124, 0.050461], ["2025-26", "AUTUMN CRISP", 0.001263, 0.000545, 0.001792, 0.00239, 0.006508, 0.013545, 0.026042], ["2024-25", "ALLISON", 0.0024, 0.000181, 0.000639, 0.0025, 0.0056, 0.014407, 0.025726], ["2024-25", "SABLE SEEDLESS", 0.0008, 0.000387, 0.0006, 0.0018, 0.0043, 0.0165, 0.024387], ["2024-25", "CANDY HEARTS", 0.0014, 0.000353, 0.000485, 0.004248, 0.0058, 0.030882, 0.043168], ["2024-25", "COTTON CANDY", 0.0014, 0.0004, 0.0006, 0.0018, 0.0053, 0.02259, 0.03209], ["2024-25", "RED GLOBE", 0.0017, 0.000365, 0.000586, 0.00183, null, 0.017741, 0.022222], ["2024-25", "TIMPSON", 0.0021, 0.000535, 0.001, 0.002, 0.0066, 0.01662, 0.028855], ["2024-25", "AUTUMN CRISP", 0.0024, 0.0003, 0.0005, 0.0018, 0.0058, 0.015091, 0.025891]]; // [campaña, variedad, campo, gasif, aire, cmp, prefrío, frío30, total]  (tu COMPARATIVO 2025)
+const CMP_ST = ['Campo → Recep.', 'Gasificado', 'Aire forzado', 'CMP 4h', 'Prefrío', 'Frío 30 días'];
+const CMP_STS = ['Campo', 'Gasif.', 'Aire', 'CMP', 'Prefrío', 'Frío 30d'];
+const CMP_CUR = '2026-27', CMP_CAMPS = ['2024-25', '2025-26', '2026-27'];
+let cmpSel = (() => { try { return localStorage.getItem('cmp_sel') || CMP_CUR } catch (e) { return CMP_CUR } })();
+
+function cmpEsc(t) { return String(t == null ? '' : t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
+function cmpPct(v, d) { return v == null || isNaN(v) ? '–' : (v * 100).toFixed(d == null ? 2 : d).replace('.', ',') + '%'; }
+function cmpNum(v) { return v == null || v === '' || isNaN(v) ? null : Number(v); }
+function cmpMean(a) { const b = a.filter(v => v != null && !isNaN(v)); return b.length ? b.reduce((x, y) => x + y, 0) / b.length : null; }
+function cmpShort(v) { const t = cmpTitle(v).split(' '); return t.length > 1 && /\d/.test(t[1]) ? t[0] + ' ' + t[1] : t[0].length > 8 ? t[0].slice(0, 7) + '.' : t[0] + (t[1] ? ' ' + t[1][0] + '.' : ''); }
+function cmpTitle(s) { return String(s || '').toLowerCase().replace(/(^|\s)\S/g, c => c.toUpperCase()); }
+
+function cmpCompute(muestras) {
+  const byV = {}, alerts = { up: [], hi: [], miss: [] }, pend = [];
+  let nUp = 0, nHi = 0, nMiss = 0;
+  Object.entries(muestras).forEach(([id, m]) => {
+    const v = (m.variedad || '—').toUpperCase();
+    const g = byV[v] = byV[v] || { v, n: 0, st: [[], [], [], [], []], d20: [], d30: [], muestras: new Set(), has: [0, 0, 0, 0] };
+    let last = -1; for (let k = 0; k < 9; k++) if (m.racimos.some(r => cmpNum(r.w[k]) != null)) last = k;
+    let mUp = 0, mHi = 0, mMiss = 0;
+    m.racimos.forEach(r => {
+      g.n++; g.muestras.add(id);
+      const w = r.w.map(cmpNum);
+      [5, 6, 7, 8].forEach((k, i) => { if (w[k] != null) g.has[i]++; });
+      for (let k = 0; k < 5; k++) if (w[k] != null && w[k + 1] != null && w[k] > 0) { const p = (w[k] - w[k + 1]) / w[k]; if (p >= 0 && p <= 0.05) g.st[k].push(p); }
+      if (w[7] != null) { if (w[5] != null && w[6] != null && w[5] > 0) g.d20.push((w[5] - w[6]) / w[5]); if (w[6] != null && w[6] > 0) g.d30.push(((w[6] - w[7]) / 2) / w[6]); }
+      let prev = null;
+      w.forEach((x, k) => {
+        if (x == null) { if (k <= last) { mMiss++; nMiss++; } return; }
+        if (prev != null && prev > 0) { if (x > prev) { mUp++; nUp++; } else if ((prev - x) / prev > 0.05) { mHi++; nHi++; } }
+        prev = x;
+      });
+    });
+    { const full = k => m.racimos.length && m.racimos.every(r => cmpNum(r.w[k]) != null); const DUE = { 6: 20, 7: 40, 8: 60 };
+      let nx = -1; for (let k = 0; k < 9; k++) if (!full(k)) { nx = k; break; }
+      if (nx >= 0) { let due = null; if (DUE[nx] && m.fecha) { const d = new Date(m.fecha + 'T12:00:00'); d.setDate(d.getDate() + DUE[nx]); due = d.toISOString().slice(0, 10); }
+        pend.push({ id, m, k: nx, due }); } }
+    if (mUp) alerts.up.push({ id, m, c: mUp }); if (mHi) alerts.hi.push({ id, m, c: mHi }); if (mMiss) alerts.miss.push({ id, m, c: mMiss });
+  });
+  const rows = Object.values(byV).map(g => {
+    const st = g.st.map(cmpMean);
+    const fr = g.d20.length && g.d30.length ? cmpMean(g.d20) + cmpMean(g.d30) : null;
+    const pk = st.some(x => x != null) ? st.reduce((s, x) => s + (x || 0), 0) : null;
+    const all = st.concat([fr]); const tot = all.some(x => x != null) ? all.reduce((s, x) => s + (x || 0), 0) : null;
+    const NM = ['Prefrío', 'Día 20', 'Día 40', 'Día 60']; let upto = 'Campo → CMP'; g.has.forEach((c, i) => { if (c) upto = NM[i]; });
+    return { v: g.v, n: g.n, nm: g.muestras.size, st, fr, pk, tot, has: g.has, upto };
+  }).sort((a, b) => (b.tot || 0) - (a.tot || 0));
+  const avgSt = [0, 1, 2, 3, 4].map(k => cmpMean(rows.map(r => r.st[k])));
+  const avgFr = cmpMean(rows.map(r => r.fr));
+  const avg = { st: avgSt, fr: avgFr, pk: avgSt.some(x => x != null) ? avgSt.reduce((s, x) => s + (x || 0), 0) : null };
+  avg.tot = avg.pk == null && avgFr == null ? null : (avg.pk || 0) + (avgFr || 0);
+  ['up', 'hi', 'miss'].forEach(k => alerts[k].sort((a, b) => b.c - a.c));
+  pend.sort((a, b) => a.k - b.k || String(a.due || '').localeCompare(String(b.due || '')));
+  return { rows, avg, alerts, nUp, nHi, nMiss, pend };
+}
+
+function cmpHist(camp) {
+  const rows = CMP_HIST.filter(h => h[0] === camp).map(h => {
+    const st = h.slice(2, 7).map(x => x == null ? null : x), fr = h[7];
+    const pk = st.some(x => x != null) ? st.reduce((s, x) => s + (x || 0), 0) : null;
+    return { v: h[1], st, fr, pk, tot: h[8] };
+  });
+  const st = [0, 1, 2, 3, 4].map(k => cmpMean(rows.map(r => r.st[k]))); const fr = cmpMean(rows.map(r => r.fr));
+  const pk = st.reduce((s, x) => s + (x || 0), 0);
+  return { rows: rows.sort((a, b) => (b.tot || 0) - (a.tot || 0)), avg: { st, fr, pk, tot: pk + (fr || 0) } };
+}
+
+/* ---------- gráficos SVG ---------- */
+function cmpStacked(rows, avg) {
+  const list = rows.filter(r => r.tot != null).concat(avg.tot != null ? [{ v: 'PROMEDIO', st: avg.st, fr: avg.fr, tot: avg.tot, avg: true }] : []);
+  if (!list.length) return '<p class="cmp-empty">Todavía no hay pesos para calcular.</p>';
+  const max = Math.max(...list.map(r => r.tot)) * 1.22, W = 420, lw = 96, rh = 30, top = 6, H = top + list.length * rh + 4, sx = v => lw + (v / max) * (W - lw - 10);
+  let s = '';
+  list.forEach((r, i) => {
+    const y = top + i * rh; let x0 = lw;
+    s += `<text x="${lw - 8}" y="${y + 19}" text-anchor="end" class="cmp-lbl${r.avg ? ' b' : ''}">${cmpEsc(r.avg ? 'Promedio' : cmpTitle(r.v))}</text>`;
+    r.st.concat([r.fr]).forEach((v, k) => {
+      if (v == null || v <= 0) return; const w = sx(v) - lw;
+      s += `<rect x="${x0}" y="${y + 5}" width="${Math.max(w, 0.5)}" height="${rh - 10}" style="fill:var(--s${k})"><title>${cmpEsc(cmpTitle(r.v))} · ${CMP_ST[k]}: ${cmpPct(v)}</title></rect>`; x0 += w;
+    });
+    s += `<text x="${x0 + 6}" y="${y + 19}" class="cmp-val${r.avg ? ' b' : ''}">${cmpPct(r.tot)}</text>`;
+  });
+  return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Pérdida total por variedad y etapa">${s}</svg>`;
+}
+
+function cmpGrouped(cats, series, opts) { // series: [{name, cls, vals[]}]
+  const W = 420, pl = 4, pb = 34, pt = 18, H = opts.h || 230, n = cats.length, gw = (W - pl * 2) / n, bw = Math.min(26, (gw - 10) / series.length);
+  const all = series.flatMap(s => s.vals).filter(v => v != null); if (!all.length) return '<p class="cmp-empty">Sin datos.</p>';
+  const max = Math.max(...all) * 1.2, sy = v => H - pb - (v / max) * (H - pb - pt);
+  let s = `<line x1="${pl}" x2="${W - pl}" y1="${H - pb}" y2="${H - pb}" class="cmp-axis"/>`;
+  cats.forEach((c, i) => {
+    const gx = pl + i * gw + (gw - bw * series.length - 3 * (series.length - 1)) / 2;
+    series.forEach((se, j) => {
+      const v = se.vals[i]; if (v == null) return; const x = gx + j * (bw + 3), y = sy(v);
+      s += `<rect x="${x}" y="${y}" width="${bw}" height="${H - pb - y}" rx="2" style="fill:var(${se.cls})"><title>${cmpEsc(c)} · ${se.name}: ${cmpPct(v)}</title></rect>`;
+      if (opts.labels !== false) s += `<text x="${x + bw / 2}" y="${y - 4}" text-anchor="middle" class="cmp-mini${se.bold ? ' b' : ''}">${cmpPct(v, opts.dec == null ? 1 : opts.dec)}</text>`;
+    });
+    s += `<text x="${pl + i * gw + gw / 2}" y="${H - pb + 15}" text-anchor="middle" class="cmp-lbl">${cmpEsc(c)}</text>`;
+  });
+  return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${cmpEsc(opts.aria || '')}">${s}</svg>`;
+}
+
+
+/* recorrido de 1 kg: gramos que quedan y gramos que se pierden en cada etapa */
+function cmpWalk(r) {
+  const names = ['Recepción', 'Gasificado', 'Aire forzado', 'CMP 4h', 'Prefrío', 'Frío 30 días'];
+  const losses = r.st.concat([r.fr]); let kg = 1000; const steps = [];
+  losses.forEach((p, k) => { if (p == null) { steps.push({ k, miss: true }); return; } const g = 1000 * p; kg -= g; steps.push({ k, p, g, left: kg }); });
+  const maxG = Math.max(...steps.filter(x => !x.miss).map(x => x.g), 0.1);
+  const fmtG = g => g.toFixed(1).replace('.', ',') + ' g';
+  let h = `<div class="cmp-step start"><span class="cmp-dot"></span><div class="cmp-sl"><b>Campo</b><small>se cosecha</small></div><div class="cmp-sv"><b>1.000,0 g</b></div></div>`;
+  steps.forEach(x => {
+    if (x.miss) { h += `<div class="cmp-step miss"><span class="cmp-dot"></span><div class="cmp-sl"><b>${names[x.k]}</b><small>${x.k === 5 ? 'aparece cuando haya Día 40' : 'sin datos aún'}</small></div><div class="cmp-sv">–</div></div>`; return; }
+    h += `<div class="cmp-step"><span class="cmp-dot" style="background:var(--s${x.k})"></span><div class="cmp-sl"><b>${names[x.k]}</b>${x.k === 0 ? '<small>desde campo</small>' : ''}</div>
+      <div class="cmp-loss"><i style="width:${Math.max(4, x.g / maxG * 100)}%;background:var(--s${x.k})"></i><span>−${fmtG(x.g)} <em>(${cmpPct(x.p)})</em></span></div>
+      <div class="cmp-sv"><b>${fmtG(x.left).replace(/^(\d)(\d{3})/, '$1.$2')}</b></div></div>`;
+  });
+  const lost = 1000 - kg;
+  h += `<div class="cmp-walksum">De cada <b>1 kg</b> se pierden <b>${fmtG(lost)}</b> (${cmpPct(lost / 1000)})${r.fr == null ? ' hasta prefrío' : ' hasta el frío 30 días'}. Quedan <b>${fmtG(kg).replace(/^(\d)(\d{3})/, '$1.$2')}</b>.</div>`;
+  return h;
+}
+
+/* mapa de calor: variedades × etapas, color por columna */
+function cmpHeat(rows, avg) {
+  const cols = [0, 1, 2, 3, 4, 5];
+  const val = (r, k) => k < 5 ? r.st[k] : r.fr;
+  const gmax = Math.max(...rows.flatMap(r => cols.map(k => val(r, k) || 0)), 0.0001); const mx = cols.map(() => gmax);
+  const cell = (v, k) => { if (v == null) return '<td class="na">–</td>'; const a = Math.sqrt(Math.min(1, v / mx[k])); return `<td style="--a:${(0.08 + a * 0.82).toFixed(2)}" class="${a > 0.6 ? 'dk' : ''}">${cmpPct(v)}</td>`; };
+  return `<table class="cmp-heat"><thead><tr><th>Variedad</th>${CMP_STS.map(s => `<th>${s}</th>`).join('')}<th>Total</th></tr></thead><tbody>
+    ${rows.map(r => `<tr data-v="${cmpEsc(r.v)}"><td>${cmpEsc(cmpTitle(r.v))}</td>${cols.map(k => cell(val(r, k), k)).join('')}<td class="tot">${cmpPct(r.tot)}</td></tr>`).join('')}
+    <tr class="avg"><td>Promedio</td>${cols.map(k => `<td>${cmpPct(k < 5 ? avg.st[k] : avg.fr)}</td>`).join('')}<td class="tot">${cmpPct(avg.tot)}</td></tr></tbody></table>`;
+}
+
+
+/* gráfico de puntos: una fila por elemento, un punto por campaña, y diferencia contra 2025-26 */
+function cmpDots(items) {
+  const max = Math.max(...items.flatMap(i => i.vals).filter(v => v != null), 0.001) * 1.08;
+  const pos = v => (v / max * 100).toFixed(2) + '%';
+  return '<div class="cmp-dots">' + items.map(i => {
+    const vs = i.vals, have = vs.filter(v => v != null), lo = Math.min(...have), hi = Math.max(...have);
+    const now = vs[2], prev = vs[1]; let badge = '<span class="cmp-dd na">–</span>';
+    if (now != null && prev != null) { const d = now - prev; badge = `<span class="cmp-dd ${d > 0.00005 ? 'up' : 'dn'}">${d > 0.00005 ? '▲' : '▼'} ${cmpPct(Math.abs(d))}</span>`; }
+    else if (now != null) badge = '<span class="cmp-dd na">nueva</span>';
+    return `<div class="cmp-drow"><span class="cmp-dl">${cmpEsc(i.label)}</span>
+      <span class="cmp-dt">${have.length > 1 ? `<i class="cmp-dline" style="left:${pos(lo)};width:calc(${pos(hi)} - ${pos(lo)})"></i>` : ''}
+        ${vs.map((v, j) => v == null ? '' : `<i class="cmp-dp c${j}" style="left:${pos(v)}" title="${CMP_CAMPS[j]}: ${cmpPct(v)}"></i>`).join('')}</span>
+      <span class="cmp-dv">${now == null ? '<em>sin dato</em>' : cmpPct(now)}</span>${badge}</div>`;
+  }).join('') + '</div>';
+}
+
+
+/* barras horizontales simples: un bloque por elemento, una barra por campaña con su número */
+function cmpBars(items) {
+  const max = Math.max(...items.flatMap(i => i.vals).filter(v => v != null), 0.001);
+  return '<div class="cmp-bars">' + items.map(i => `<div class="cmp-bk"><div class="cmp-bh">${cmpEsc(i.label)}${i.vals[2] != null && i.vals[1] != null ? (i.vals[2] > i.vals[1] ? ' <span class="cmp-tr r">▲ más que el año pasado</span>' : ' <span class="cmp-tr g">▼ menos que el año pasado</span>') : i.vals[2] != null && i.vals[1] == null ? ' <span class="cmp-tr">nueva</span>' : ''}</div>
+    ${i.vals.map((v, j) => `<div class="cmp-br${j === 2 ? ' now' : ''}"><span class="cmp-by">${CMP_CAMPS[j]}</span><span class="cmp-bt">${v == null ? '' : `<i style="width:${Math.max(1.5, v / max * 100)}%;background:var(--c${['24', '25', '26'][j]})"></i>`}</span><span class="cmp-bv">${v == null ? '<em>sin dato</em>' : cmpPct(v)}</span></div>`).join('')}</div>`).join('') + '</div>';
+}
+
+
+/* columnas agrupadas por campaña + línea de tendencia que une las 3 barras (roja si sube, verde si baja) */
+function cmpCols(items, opts) {
+  opts = opts || {};
+  const W = 420, H = 290, pl = 6, pr = 6, pt = 40, pb = 52, n = items.length, gw = (W - pl - pr) / n, bw = Math.min(16, (gw - 12) / 3);
+  const all = items.flatMap(i => i.vals).filter(v => v != null); if (!all.length) return '<p class="cmp-empty">Sin datos.</p>';
+  const max = Math.max(...all) * 1.05, sy = v => H - pb - (v / max) * (H - pb - pt);
+  let s = '';
+  [0.25, 0.5, 0.75, 1].forEach(f => { const v = max / 1.05 * f, y = sy(v); s += `<line x1="${pl}" x2="${W - pr}" y1="${y}" y2="${y}" class="cmp-grid"/>`; });
+  s += `<line x1="${pl}" x2="${W - pr}" y1="${H - pb}" y2="${H - pb}" class="cmp-axis"/>`;
+  items.forEach((it, i) => {
+    const gx = pl + i * gw + (gw - (bw * 3 + 6)) / 2, pts = []; let lbls = '';
+    it.vals.forEach((v, j) => {
+      const x = gx + j * (bw + 3);
+      if (v == null) return; const y = sy(v);
+      s += `<rect x="${x}" y="${y}" width="${bw}" height="${H - pb - y}" rx="2" style="fill:var(--c${['24', '25', '26'][j]})"><title>${cmpEsc(it.label)} · ${CMP_CAMPS[j]}: ${cmpPct(v)}</title></rect>`;
+      pts.push([x + bw / 2, y]);
+      const hb = H - pb - y, cxb = x + bw / 2, txt = cmpPct(v);
+      lbls += hb > 46 ? `<text transform="translate(${(cxb + 3.6).toFixed(1)},${(y + 9).toFixed(1)}) rotate(-90)" text-anchor="end" class="cmp-in${j === 2 ? ' now' : ''}">${txt}</text>`
+                      : `<text transform="translate(${(cxb + 3.6).toFixed(1)},${(y - 4).toFixed(1)}) rotate(-90)" text-anchor="start" class="cmp-out${j === 2 ? ' now' : ''}">${txt}</text>`;
+    });
+    const v2 = it.vals[2], v1 = it.vals[1];
+    const trend = v2 != null && v1 != null ? (v2 > v1 ? 'up' : 'dn') : '';
+    if (pts.length > 1) s += `<polyline points="${pts.map(p => p.map(z => z.toFixed(1)).join(',')).join(' ')}" class="cmp-trend ${trend}"/>` + pts.map(p => `<circle cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="2.6" class="cmp-tdot ${trend}"/>`).join('');
+    s += lbls;
+    const cx = pl + i * gw + gw / 2;
+    s += `<text x="${cx}" y="${H - pb + 15}" text-anchor="middle" class="cmp-lbl">${cmpEsc(it.short || it.label)}</text>`;
+    s += trend ? `<text x="${cx}" y="${H - pb + 32}" text-anchor="middle" class="cmp-arrow ${trend}">${trend === 'up' ? '▲' : '▼'} ${cmpPct(Math.abs(v2 - v1), 2)}</text>` : (v2 != null && v1 == null ? `<text x="${cx}" y="${H - pb + 32}" text-anchor="middle" class="cmp-arrow">nueva</text>` : '');
+  });
+  return `<div class="cmp-svg"><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${cmpEsc(opts.aria || '')}">${s}</svg></div>`;
+}
+
+
+/* un solo gráfico de columnas: cada grupo con sus 3 campañas, dato derecho encima y ▲/▼ contra el año pasado */
+function cmpColsOne(items, opts) {
+  opts = opts || {};
+  const n = items.length, gw = 96, W = n * gw, H = 270, pt = 30, pb = 50, bw = 24, gap = 4;
+  const all = items.flatMap(o => o.vals).filter(v => v != null); if (!all.length) return '<p class="cmp-empty">Sin datos.</p>';
+  const m = Math.max(...all) * 1.15, sy = v => H - pb - (v / m) * (H - pb - pt);
+  let s = `<line x1="0" x2="${W}" y1="${H - pb}" y2="${H - pb}" class="cmp-axis"/>`;
+  items.forEach((o, i) => {
+    const cx = i * gw + gw / 2, x0 = cx - (bw * 3 + gap * 2) / 2;
+    if (i) s += `<line x1="${i * gw}" x2="${i * gw}" y1="${pt}" y2="${H - pb}" class="cmp-sep"/>`;
+    o.vals.forEach((v, j) => {
+      const x = x0 + j * (bw + gap);
+      if (v == null) { s += `<text x="${x + bw / 2}" y="${H - pb - 5}" text-anchor="middle" class="cmp-na">–</text>`; return; }
+      const y = sy(v);
+      s += `<rect x="${x}" y="${y}" width="${bw}" height="${H - pb - y}" rx="4" style="fill:var(--c${['24', '25', '26'][j]})"><title>${cmpEsc(o.label)} · ${CMP_CAMPS[j]}: ${cmpPct(v)}</title></rect>`;
+      s += `<text x="${x + bw / 2}" y="${y - 6}" text-anchor="middle" class="cmp-cv${j === 2 ? ' now' : ''}">${cmpPct(v)}</text>`;
+    });
+    s += `<text x="${cx}" y="${H - pb + 18}" text-anchor="middle" class="cmp-cl">${cmpEsc(o.short || o.label)}</text>`;
+    const a = o.vals[2], b = o.vals[1];
+    if (a != null && b != null) { const d = a - b; s += `<text x="${cx}" y="${H - pb + 36}" text-anchor="middle" class="cmp-arrow ${d > 0 ? 'up' : 'dn'}">${d > 0 ? '▲' : '▼'} ${cmpPct(Math.abs(d))}</text>`; }
+    else if (a != null) s += `<text x="${cx}" y="${H - pb + 36}" text-anchor="middle" class="cmp-arrow">nueva</text>`;
+  });
+  return `<div class="cmp-scroll"><svg viewBox="0 0 ${W} ${H}" style="width:${W}px" role="img" aria-label="${cmpEsc(opts.aria || '')}">${s}</svg></div>`;
+}
+
+function cmpLegend(items) { return '<div class="cmp-leg">' + items.map(([t, c]) => `<span><i style="background:var(${c})"></i>${cmpEsc(t)}</span>`).join('') + '</div>'; }
+
+/* ---------- vista completa ---------- */
+function compRender(el, muestras, opts) {
+  opts = opts || {};
+  const C = cmpCompute(muestras), H25 = cmpHist('2025-26'), H24 = cmpHist('2024-25');
+  const vars = C.rows.map(r => r.v);
+  const camp = vars.map(v => { const a = H24.rows.find(x => x.v === v), b = H25.rows.find(x => x.v === v), c = C.rows.find(x => x.v === v); return { v, a, b, c }; });
+  const sel = opts.sel || cmpSel;
+  let h = `<div class="cmp-seg" role="tablist">${CMP_CAMPS.slice().reverse().map(c => `<button type="button" class="cmp-pill" data-sel="${c}" aria-pressed="${sel === c}">${c}</button>`).join('')}<button type="button" class="cmp-pill" data-sel="ALL" aria-pressed="${sel === 'ALL'}">Comparar campañas</button></div>`;
+  const heat = (rows, avg, camp, note) => `<section class="cmp-card"><h3>% que baja por etapa <small>${camp}</small></h3>
+    <p class="cmp-note">Cada número es cuánto peso se pierde en esa etapa. <b>Más rojo = se pierde más.</b>${note ? ' · ' + note : ''}</p>
+    <div class="cmp-tw">${cmpHeat(rows, avg)}</div></section>`;
+  if (sel === CMP_CUR) {
+    h += heat(C.rows, C.avg, CMP_CUR, 'en curso');
+  const fmtD = d => d ? d.slice(8, 10) + '/' + d.slice(5, 7) : '';
+  const today = new Date().toISOString().slice(0, 10);
+  const bar = (c, n) => `<div class="cmp-prog"><i style="width:${n ? Math.round(c / n * 100) : 0}%"></i></div><small>${c}/${n}</small>`;
+  h += `<section class="cmp-card"><h3>Datos registrados <small>racimos con peso</small></h3>
+    <div class="cmp-tw"><table class="cmp-state"><thead><tr><th>Variedad</th><th>Muestras</th><th>Prefrío</th><th>Día 20</th><th>Día 40</th><th>Datos hasta</th></tr></thead><tbody>
+    ${C.rows.map(r => `<tr><td>${cmpEsc(cmpTitle(r.v))}</td><td>${r.nm} <small>(${r.n} rac.)</small></td><td>${bar(r.has[0], r.n)}</td><td>${bar(r.has[1], r.n)}</td><td>${bar(r.has[2], r.n)}</td><td><span class="cmp-tag">${r.upto}</span></td></tr>`).join('')}
+    </tbody></table></div>
+    ${C.pend.length ? '<p class="cmp-sub">Próximos pendientes:</p><div class="cmp-chips">' + C.pend.slice(0, 12).map(o => { const late = o.due && o.due < today; return `<button type="button" class="cmp-chip ${late ? 'up' : o.k < 6 ? 'hi' : ''}" data-id="${cmpEsc(o.id)}">#${cmpEsc(o.m.n)} ${cmpEsc(cmpTitle(o.m.variedad))} · ${['Campo', 'Recepción', 'Gasificado', 'Aire', 'CMP', 'Prefrío', 'Día 20', 'Día 40', 'Día 60'][o.k]}${o.due ? (late ? ' atrasado (' + fmtD(o.due) + ')' : ' el ' + fmtD(o.due)) : ''}</button>`; }).join('') + (C.pend.length > 12 ? `<span class="cmp-more">y ${C.pend.length - 12} más</span>` : '') + '</div>' : ''}
+  </section>`;
+  const chips = (arr, cls, txt) => arr.slice(0, 8).map(o => `<button type="button" class="cmp-chip ${cls}" data-id="${cmpEsc(o.id)}">#${cmpEsc(o.m.n)} ${cmpEsc(cmpTitle(o.m.variedad))} · ${o.c} ${txt}</button>`).join('') + (arr.length > 8 ? `<span class="cmp-more">y ${arr.length - 8} más</span>` : '');
+  h += `<section class="cmp-card"><h3>Alertas y faltantes</h3>
+    <div class="cmp-alerts">
+      <div class="cmp-al up"><b>${C.nUp}</b><span>pesos que <strong>suben</strong><br>(deberían bajar)</span></div>
+      <div class="cmp-al hi"><b>${C.nHi}</b><span>bajan <strong>más de 5%</strong><br>en una etapa (revisar)</span></div>
+      <div class="cmp-al miss"><b>${C.nMiss}</b><span>pesos que <strong>faltan</strong><br>en etapas ya empezadas</span></div>
+    </div>
+    ${C.alerts.up.length ? '<p class="cmp-sub">Suben:</p><div class="cmp-chips">' + chips(C.alerts.up, 'up', 'sube' + '') + '</div>' : ''}
+    ${C.alerts.hi.length ? '<p class="cmp-sub">Bajan más de 5%:</p><div class="cmp-chips">' + chips(C.alerts.hi, 'hi', '>5%') + '</div>' : ''}
+    ${C.alerts.miss.length ? '<p class="cmp-sub">Les faltan pesos:</p><div class="cmp-chips">' + chips(C.alerts.miss, 'miss', 'faltan') + '</div>' : ''}
+    ${opts.clickable ? '<p class="cmp-note">Toca una muestra para abrirla.</p>' : ''}
+  </section>`;
+  } else if (sel === 'ALL') {
+    const stV = c => c.avg.st.concat([c.avg.fr]);
+    const withPrev = camp.filter(o => o.c && o.c.pk != null && o.b && o.b.pk != null), more = withPrev.filter(o => o.c.pk > o.b.pk);
+    const top = camp.filter(o => o.c && o.c.pk != null).sort((x, y) => y.c.pk - x.c.pk)[0];
+    const dAvg = C.avg.pk != null && H25.avg.pk != null ? C.avg.pk - H25.avg.pk : null;
+    h += `<section class="cmp-card cmp-story"><h3>En resumen</h3><ul>
+      <li>Desde que se cosecha hasta que sale del prefrío, la uva pierde <b>${cmpPct(C.avg.pk)}</b> de su peso este año${dAvg == null ? '' : `, ${dAvg > 0 ? '<b class="r">más</b>' : '<b class="g">menos</b>'} que el año pasado (<b>${cmpPct(H25.avg.pk)}</b>)`}.</li>
+      ${top ? `<li>La variedad que más pierde es <b>${cmpEsc(cmpTitle(top.v))}</b> (${cmpPct(top.c.pk)}).</li>` : ''}
+      ${withPrev.length ? `<li><b>${more.length} de ${withPrev.length}</b> variedades pierden más que el año pasado.</li>` : ''}
+    </ul></section>`;
+    h += `<section class="cmp-card"><h3>¿Cuánto pierde cada variedad? <small>de campo a prefrío</small></h3><div class="cmp-leg"><span><i style="background:var(--c24)"></i>2024-25</span><span><i style="background:var(--c25)"></i>2025-26</span><span><i style="background:var(--c26)"></i>2026-27</span></div><p class="cmp-note"><b class="cmp-ru">▲</b> pierde más que el año pasado · <b class="cmp-gd">▼</b> pierde menos<span class="cmp-swipe"> · desliza → para ver todo</span></p>${cmpColsOne(camp.map(o => ({ label: cmpTitle(o.v), short: cmpShort(o.v), vals: [o.a && o.a.pk, o.b && o.b.pk, o.c && o.c.pk] })).sort((x, y) => (y.vals[2] || 0) - (x.vals[2] || 0)), { aria: 'Pérdida de campo a prefrío por variedad y campaña' })}</section>`;
+    h += `<section class="cmp-card"><h3>¿En qué etapa se pierde más? <small>promedio</small></h3><div class="cmp-leg"><span><i style="background:var(--c24)"></i>2024-25</span><span><i style="background:var(--c25)"></i>2025-26</span><span><i style="background:var(--c26)"></i>2026-27</span></div><p class="cmp-note"><b class="cmp-ru">▲</b> pierde más que el año pasado · <b class="cmp-gd">▼</b> pierde menos<span class="cmp-swipe"> · desliza → para ver todo</span></p>${cmpColsOne(['Recepción', 'Gasificado', 'Aire', 'CMP', 'Prefrío', 'Frío 30d'].map((t, k) => ({ label: t, vals: [stV(H24)[k], stV(H25)[k], stV(C)[k]] })), { aria: 'Pérdida por etapa y campaña' })}</section>`;
+  } else {
+    const HH = sel === '2025-26' ? H25 : H24;
+    h += heat(HH.rows, HH.avg, sel, 'de tu COMPARATIVO 2025');
+  }
+  el.innerHTML = h;
+  el.querySelectorAll('.cmp-seg .cmp-pill').forEach(b => b.addEventListener('click', () => { cmpSel = b.dataset.sel; try { localStorage.setItem('cmp_sel', cmpSel) } catch (e) {} compRender(el, muestras, Object.assign({}, opts, { sel: cmpSel })); }));
+  if (opts.onOpen) el.querySelectorAll('.cmp-chip').forEach(b => b.addEventListener('click', () => opts.onOpen(b.dataset.id)));
+}
+
+const $=id=>document.getElementById(id);
+const ST=['Campo','Recepción','Gasificado','Aire forzado','CMP 4h','Prefrío','Día 20','Día 40','Día 60'];
+const DUE={6:20,7:40,8:60};
+const PACKS=['PK1','PK2','PK3','PK4','PK5','PK6','PK7','PK8'];
+const VARS=['ALLISON','APPLAUSE','AUTUMN CRISP','BEBOP','CANDY HEARTS','COTTON CANDY','RED GLOBE','SABLE SEEDLESS','SUGRA 49','SUGRA 53','SUGRA 57','TIMPSON'];
+const FUNDOS=['BRUJOS','YAURILLA','ORONGO'];
+const LS={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+const BASE={"m1":{"n":1,"fecha":"2026-11-03","hora":"11:40","packing":"PK1","variedad":"TIMPSON","turno":"DIURNO","fundo":"YAURILLA","lote":"35","obs":"","racimos":[{"r":"R1","w":[590,589,587,587,585,580,572,null,null]},{"r":"R2","w":[521,521,520,520,519,514,492,null,null]},{"r":"R3","w":[379,379,378,378,376,373,353,null,null]},{"r":"R4","w":[494,494,493,493,491,488,470,null,null]},{"r":"R5","w":[570,568,567,567,565,561,541,null,null]},{"r":"R6","w":[516,516,515,515,513,509,489,null,null]},{"r":"R7","w":[619,619,618,618,616,612,596,null,null]},{"r":"R8","w":[630,628,628,628,627,622,601,null,null]},{"r":"R9","w":[863,863,862,862,860,854,831,null,null]},{"r":"R10","w":[480,480,480,480,476,471,462,null,null]},{"r":"R11","w":[505,504,503,503,502,498,492,null,null]},{"r":"R12","w":[562,562,561,561,560,554,546,null,null]},{"r":"R13","w":[416,415,415,415,415,410,394,null,null]},{"r":"R14","w":[799,799,798,798,795,790,760,null,null]},{"r":"R15","w":[357,356,355,355,355,350,338,null,null]},{"r":"R16","w":[983,982,979,979,976,971,942,null,null]}]},"m2":{"n":2,"fecha":"2026-11-04","hora":"11:15","packing":"PK1","variedad":"TIMPSON","turno":"DIURNO","fundo":"YAURILLA","lote":"37","obs":"","racimos":[{"r":"R1","w":[609,609,608,607,607,601,586,null,null]},{"r":"R2","w":[513,513,512,511,510,507,487,null,null]},{"r":"R3","w":[501,501,500,499,499,492,466,null,null]},{"r":"R4","w":[526,526,525,524,524,519,490,null,null]},{"r":"R5","w":[674,674,672,672,670,666,646,null,null]},{"r":"R6","w":[647,646,645,644,644,638,606,null,null]},{"r":"R7","w":[429,428,428,428,428,423,400,null,null]},{"r":"R8","w":[501,500,499,499,499,495,472,null,null]},{"r":"R9","w":[867,867,866,864,863,861,841,null,null]},{"r":"R10","w":[605,605,604,603,602,596,576,null,null]},{"r":"R11","w":[608,608,607,607,606,601,581,null,null]},{"r":"R12","w":[712,711,710,710,709,701,681,null,null]},{"r":"R13","w":[540,538,538,537,536,534,524,null,null]},{"r":"R14","w":[539,539,538,537,536,533,511,null,null]}]},"m3":{"n":3,"fecha":"2026-11-06","hora":"07:10","packing":"PK1","variedad":"TIMPSON","turno":"DIURNO","fundo":"YAURILLA","lote":"37","obs":"","racimos":[{"r":"R1","w":[605,605,605,605,600,598,582,null,null]},{"r":"R2","w":[862,862,862,862,857,852,824,null,null]},{"r":"R3","w":[668,668,668,668,663,657,637,null,null]},{"r":"R4","w":[680,679,679,679,675,673,658,null,null]},{"r":"R5","w":[660,660,660,660,656,651,622,null,null]},{"r":"R6","w":[739,739,739,739,735,730,716,null,null]},{"r":"R7","w":[489,489,489,489,486,483,467,null,null]},{"r":"R8","w":[608,608,608,608,603,600,586,null,null]},{"r":"R9","w":[625,625,625,625,623,618,610,null,null]},{"r":"R10","w":[570,570,570,570,565,562,546,null,null]},{"r":"R11","w":[358,358,358,358,355,354,350,null,null]},{"r":"R12","w":[618,618,618,618,616,609,595,null,null]},{"r":"R13","w":[586,585,585,585,582,578,570,null,null]},{"r":"R14","w":[328,327,327,327,324,317,303,null,null]}]},"m4":{"n":4,"fecha":"2026-11-06","hora":"11:10","packing":"PK1","variedad":"TIMPSON","turno":"DIURNO","fundo":"YAURILLA","lote":"38","obs":"","racimos":[{"r":"R1","w":[497,496,495,495,493,490,472,null,null]},{"r":"R2","w":[615,612,609,608,601,598,581,null,null]},{"r":"R3","w":[792,790,790,789,780,771,750,null,null]},{"r":"R4","w":[599,599,599,599,596,594,574,null,null]},{"r":"R5","w":[639,638,637,636,632,629,618,null,null]},{"r":"R6","w":[658,656,656,655,651,648,631,null,null]},{"r":"R7","w":[856,852,852,851,847,844,822,null,null]},{"r":"R8","w":[660,658,655,654,649,645,624,null,null]},{"r":"R9","w":[942,942,942,942,938,935,915,null,null]},{"r":"R10","w":[664,663,662,660,657,655,638,null,null]},{"r":"R11","w":[759,759,755,753,749,746,726,null,null]},{"r":"R12","w":[516,516,514,512,509,507,485,null,null]},{"r":"R13","w":[507,506,506,504,501,499,478,null,null]},{"r":"R14","w":[530,528,527,526,523,521,504,null,null]}]},"m5":{"n":5,"fecha":"2026-11-06","hora":"12:00","packing":"PK1","variedad":"TIMPSON","turno":"DIURNO","fundo":"YAURILLA","lote":"35","obs":"","racimos":[{"r":"R1","w":[420,419,419,418,415,412,400,null,null]},{"r":"R2","w":[478,476,476,476,473,471,460,null,null]},{"r":"R3","w":[467,465,465,465,462,459,448,null,null]},{"r":"R4","w":[356,356,356,355,349,343,331,null,null]},{"r":"R5","w":[374,372,372,372,369,367,357,null,null]},{"r":"R6","w":[934,931,929,928,923,918,888,null,null]},{"r":"R7","w":[632,630,630,629,626,624,613,null,null]},{"r":"R8","w":[722,720,720,719,714,710,699,null,null]},{"r":"R9","w":[404,402,402,402,399,397,386,null,null]},{"r":"R10","w":[433,432,432,432,429,427,416,null,null]},{"r":"R11","w":[460,458,457,457,454,451,441,null,null]},{"r":"R12","w":[575,574,573,573,569,566,544,null,null]},{"r":"R13","w":[256,253,250,248,247,246,236,null,null]},{"r":"R14","w":[459,457,456,456,452,448,437,null,null]},{"r":"R15","w":[459,458,458,458,455,453,431,null,null]},{"r":"R16","w":[317,317,317,317,315,313,302,null,null]},{"r":"R17","w":[252,250,250,250,249,248,233,null,null]}]},"m6":{"n":6,"fecha":"2026-11-09","hora":"11:10","packing":"PK1","variedad":"TIMPSON","turno":"DIURNO","fundo":"YAURILLA","lote":"38","obs":"","racimos":[{"r":"R1","w":[464,463,463,462,460,458,448,null,null]},{"r":"R2","w":[528,526,526,524,524,522,508,null,null]},{"r":"R3","w":[542,539,539,537,537,534,524,null,null]},{"r":"R4","w":[724,722,721,721,719,712,682,null,null]},{"r":"R5","w":[398,396,396,394,394,394,380,null,null]},{"r":"R6","w":[496,494,494,494,492,488,368,null,null]},{"r":"R7","w":[596,594,594,594,591,588,576,null,null]},{"r":"R8","w":[464,463,463,463,458,456,438,null,null]},{"r":"R9","w":[534,532,532,532,531,528,434,null,null]},{"r":"R10","w":[641,638,638,637,635,630,612,null,null]},{"r":"R11","w":[522,520,520,519,517,514,502,null,null]},{"r":"R12","w":[532,530,530,528,527,522,502,null,null]},{"r":"R13","w":[592,591,591,590,589,586,576,null,null]},{"r":"R14","w":[531,529,529,527,527,524,506,null,null]},{"r":"R15","w":[361,361,361,361,360,358,348,null,null]}]},"m7":{"n":7,"fecha":"2026-11-11","hora":"07:17","packing":"PK1","variedad":"ALLISON","turno":"DIURNO","fundo":"YAURILLA","lote":"5","obs":"","racimos":[{"r":"R1","w":[606,605,605,605,604,600,580,null,null]},{"r":"R2","w":[607,606,606,605,604,602,580,null,null]},{"r":"R3","w":[399,398,398,398,396,394,370,null,null]},{"r":"R4","w":[343,343,343,343,342,340,328,null,null]},{"r":"R5","w":[366,365,365,365,364,362,336,null,null]},{"r":"R6","w":[639,638,638,637,636,634,626,null,null]},{"r":"R7","w":[412,411,411,411,410,408,404,null,null]},{"r":"R8","w":[581,581,581,580,580,576,566,null,null]},{"r":"R9","w":[453,453,453,452,452,448,432,null,null]},{"r":"R10","w":[577,577,577,576,576,572,566,null,null]},{"r":"R11","w":[609,608,608,606,606,600,574,null,null]},{"r":"R12","w":[520,520,519,518,518,514,506,null,null]},{"r":"R13","w":[515,515,515,514,514,510,498,null,null]},{"r":"R14","w":[453,453,453,452,452,448,422,null,null]},{"r":"R15","w":[386,385,385,385,384,382,378,null,null]},{"r":"R16","w":[435,435,435,435,434,430,408,null,null]},{"r":"R17","w":[405,403,403,403,402,400,386,null,null]}]},"m8":{"n":8,"fecha":"2026-11-12","hora":"11:18","packing":"PK1","variedad":"TIMPSON","turno":"DIURNO","fundo":"YAURILLA","lote":"40","obs":"","racimos":[{"r":"R1","w":[777,775,775,775,774,770,742,null,null]},{"r":"R2","w":[572,572,570,570,568,564,544,null,null]},{"r":"R3","w":[558,556,556,556,554,550,546,null,null]},{"r":"R4","w":[450,448,447,447,446,442,434,null,null]},{"r":"R5","w":[558,556,556,554,554,550,542,null,null]},{"r":"R6","w":[474,472,472,472,470,466,466,null,null]},{"r":"R7","w":[466,464,464,464,460,458,452,null,null]},{"r":"R8","w":[520,518,518,516,514,512,498,null,null]},{"r":"R9","w":[712,710,710,708,708,702,700,null,null]},{"r":"R10","w":[1102,1101,1101,1100,1100,1092,1068,null,null]},{"r":"R11","w":[668,666,666,666,664,660,658,null,null]},{"r":"R12","w":[794,792,792,792,790,784,758,null,null]},{"r":"R13","w":[712,710,708,708,708,702,684,null,null]},{"r":"R14","w":[650,648,648,648,646,642,636,null,null]}]},"m9":{"n":9,"fecha":"2026-11-13","hora":"09:30","packing":"PK1","variedad":"TIMPSON","turno":"DIURNO","fundo":"YAURILLA","lote":"38","obs":"","racimos":[{"r":"R1","w":[612,609,608,607,606,600,null,null,null]},{"r":"R2","w":[483,482,480,478,478,476,null,null,null]},{"r":"R3","w":[698,696,694,693,690,686,null,null,null]},{"r":"R4","w":[460,458,458,457,456,452,null,null,null]},{"r":"R5","w":[654,652,650,646,644,636,null,null,null]},{"r":"R6","w":[563,562,560,560,558,554,null,null,null]},{"r":"R7","w":[653,652,650,650,648,642,null,null,null]},{"r":"R8","w":[846,846,844,842,840,836,null,null,null]},{"r":"R9","w":[549,548,548,546,544,540,null,null,null]},{"r":"R10","w":[700,698,698,696,694,690,null,null,null]},{"r":"R11","w":[934,934,932,928,927,924,null,null,null]},{"r":"R12","w":[768,766,766,764,760,758,null,null,null]},{"r":"R13","w":[810,810,809,808,806,800,null,null,null]},{"r":"R14","w":[310,310,310,308,308,306,null,null,null]}]},"m10":{"n":10,"fecha":"2026-11-14","hora":"10:23","packing":"PK1","variedad":"TIMPSON","turno":"DIURNO","fundo":"YAURILLA","lote":"40","obs":"","racimos":[{"r":"R1","w":[805,804,802,802,798,794,null,null,null]},{"r":"R2","w":[678,676,674,674,670,664,null,null,null]},{"r":"R3","w":[449,446,445,444,442,438,null,null,null]},{"r":"R4","w":[288,286,284,284,282,280,null,null,null]},{"r":"R5","w":[659,657,656,656,650,646,null,null,null]},{"r":"R6","w":[577,574,572,572,570,566,null,null,null]},{"r":"R7","w":[699,698,696,696,692,684,null,null,null]},{"r":"R8","w":[896,892,890,890,886,876,null,null,null]},{"r":"R9","w":[711,706,704,704,702,696,null,null,null]},{"r":"R10","w":[701,698,698,696,694,688,null,null,null]},{"r":"R11","w":[506,504,502,502,500,494,null,null,null]},{"r":"R12","w":[438,436,436,436,434,430,null,null,null]},{"r":"R13","w":[469,466,466,466,464,460,null,null,null]},{"r":"R14","w":[478,476,475,474,472,466,null,null,null]},{"r":"R15","w":[449,448,446,446,444,440,null,null,null]}]},"m11":{"n":11,"fecha":"2026-11-16","hora":"11:30","packing":"PK1","variedad":"ALLISON","turno":"DIURNO","fundo":"YAURILLA","lote":"6","obs":"","racimos":[{"r":"R1","w":[526,525,525,524,522,518,null,null,null]},{"r":"R2","w":[400,400,398,398,396,394,null,null,null]},{"r":"R3","w":[533,531,530,530,526,524,null,null,null]},{"r":"R4","w":[421,420,419,418,416,414,null,null,null]},{"r":"R5","w":[411,411,410,410,408,404,null,null,null]},{"r":"R6","w":[565,563,562,562,560,558,null,null,null]},{"r":"R7","w":[548,546,544,544,540,538,null,null,null]},{"r":"R8","w":[647,645,645,644,642,638,null,null,null]},{"r":"R9","w":[577,576,576,574,572,568,null,null,null]},{"r":"R10","w":[324,323,322,322,320,318,null,null,null]},{"r":"R11","w":[506,504,504,504,502,498,null,null,null]},{"r":"R12","w":[570,568,566,566,564,560,null,null,null]},{"r":"R13","w":[542,542,540,540,538,534,null,null,null]},{"r":"R14","w":[427,425,424,424,422,420,null,null,null]},{"r":"R15","w":[523,520,520,520,518,516,null,null,null]},{"r":"R16","w":[578,577,576,576,574,572,null,null,null]}]},"m12":{"n":12,"fecha":"2026-11-17","hora":"06:56","packing":"PK1","variedad":"TIMPSON","turno":"DIURNO","fundo":"YAURILLA","lote":"40","obs":"","racimos":[{"r":"R1","w":[430,428,428,427,426,423,null,null,null]},{"r":"R2","w":[502,459,458,457,456,453,null,null,null]},{"r":"R3","w":[426,424,424,423,422,419,null,null,null]},{"r":"R4","w":[901,898,898,896,894,892,null,null,null]},{"r":"R5","w":[558,556,556,556,554,550,null,null,null]},{"r":"R6","w":[406,404,404,404,402,399,null,null,null]},{"r":"R7","w":[876,874,874,874,870,864,null,null,null]},{"r":"R8","w":[468,466,466,466,465,462,null,null,null]},{"r":"R9","w":[536,534,534,534,530,526,null,null,null]},{"r":"R10","w":[496,492,492,492,490,487,null,null,null]},{"r":"R11","w":[778,777,776,775,772,767,null,null,null]},{"r":"R12","w":[863,860,860,860,856,850,null,null,null]},{"r":"R13","w":[564,562,560,560,560,556,null,null,null]},{"r":"R14","w":[387,385,384,384,382,379,null,null,null]},{"r":"R15","w":[610,608,608,608,604,600,null,null,null]}]},"m13":{"n":13,"fecha":"2026-11-18","hora":"10:00","packing":"PK1","variedad":"TIMPSON","turno":"DIURNO","fundo":"YAURILLA","lote":"7","obs":"","racimos":[{"r":"R8","w":[526,524,522,520,518,514,null,null,null]},{"r":"R12","w":[353,350,348,347,345,342,null,null,null]},{"r":"R11","w":[783,781,778,776,773,768,null,null,null]},{"r":"R13","w":[645,643,641,639,636,632,null,null,null]},{"r":"R4","w":[785,783,780,778,775,770,null,null,null]},{"r":"R10","w":[366,364,362,361,359,356,null,null,null]},{"r":"R2","w":[575,572,570,568,566,562,null,null,null]},{"r":"R3","w":[725,722,720,718,715,710,null,null,null]}]},"m14":{"n":14,"fecha":"2026-11-20","hora":"12:00","packing":"PK1","variedad":"SUGRA 53","turno":"DIURNO","fundo":"BRUJOS","lote":"282","obs":"","racimos":[{"r":"R1","w":[536,532,531,530,526,524,null,null,null]},{"r":"R2","w":[398,394,393,392,390,388,null,null,null]},{"r":"R3","w":[448,444,443,441,439,436,null,null,null]},{"r":"R4","w":[380,376,375,374,373,372,null,null,null]},{"r":"R5","w":[280,276,275,273,271,268,null,null,null]},{"r":"R6","w":[489,486,485,483,481,478,null,null,null]},{"r":"R7","w":[263,260,259,258,257,256,null,null,null]},{"r":"R8","w":[293,290,289,288,286,284,null,null,null]},{"r":"R9","w":[280,276,275,275,275,274,null,null,null]},{"r":"R10","w":[574,570,568,565,561,556,null,null,null]}]},"m15":{"n":15,"fecha":"2026-11-20","hora":"12:00","packing":"PK1","variedad":"SUGRA 49","turno":"DIURNO","fundo":"BRUJOS","lote":"282","obs":"","racimos":[{"r":"R1","w":[834,830,827,824,820,814,null,null,null]},{"r":"R2","w":[322,318,317,315,313,310,null,null,null]},{"r":"R3","w":[538,534,532,529,525,520,null,null,null]},{"r":"R4","w":[668,664,661,658,654,648,null,null,null]},{"r":"R5","w":[490,488,487,486,484,482,null,null,null]},{"r":"R6","w":[501,498,496,494,491,486,null,null,null]},{"r":"R7","w":[233,230,229,229,229,228,null,null,null]},{"r":"R8","w":[310,306,305,304,303,302,null,null,null]},{"r":"R9","w":[258,254,253,251,249,246,null,null,null]},{"r":"R10","w":[242,238,237,236,235,234,null,null,null]}]},"m16":{"n":16,"fecha":"2026-11-21","hora":"11:44","packing":"PK1","variedad":"TIMPSON","turno":"DIURNO","fundo":"YAURILLA","lote":"93","obs":"","racimos":[{"r":"R6","w":[442,441,441,440,440,436,null,null,null]},{"r":"R5","w":[578,577,577,576,576,572,null,null,null]},{"r":"R2","w":[564,563,563,562,562,558,null,null,null]},{"r":"R1","w":[520,519,519,518,518,514,null,null,null]},{"r":"R4","w":[590,589,588,587,586,574,null,null,null]},{"r":"R10","w":[522,521,521,520,520,516,null,null,null]},{"r":"R14","w":[414,413,413,412,412,408,null,null,null]},{"r":"R12","w":[434,433,433,432,432,428,null,null,null]},{"r":"R11","w":[510,509,508,507,506,502,null,null,null]}]},"m17":{"n":17,"fecha":"2026-11-21","hora":"08:00","packing":"PK1","variedad":"ALLISON","turno":"DIURNO","fundo":"YAURILLA","lote":"7","obs":"","racimos":[{"r":"R4","w":[556,555,555,554,554,548,null,null,null]},{"r":"R1","w":[711,711,710,710,710,686,null,null,null]},{"r":"R6","w":[615,615,614,614,614,609,null,null,null]},{"r":"R11","w":[681,681,680,680,680,674,null,null,null]},{"r":"R8","w":[611,610,609,608,608,604,null,null,null]},{"r":"R12","w":[607,607,606,606,606,602,null,null,null]},{"r":"R5","w":[652,651,651,650,650,644,null,null,null]},{"r":"R10","w":[446,445,445,444,444,440,null,null,null]},{"r":"R7","w":[460,459,459,458,458,456,null,null,null]}]},"m18":{"n":18,"fecha":"2026-11-21","hora":"01:00","packing":"PK1","variedad":"ALLISON","turno":"DIURNO","fundo":"YAURILLA","lote":"5","obs":"","racimos":[{"r":"R1","w":[677,676,676,675,675,670,null,null,null]},{"r":"R2","w":[712,710,708,705,702,698,null,null,null]},{"r":"R4","w":[576,573,570,567,552,548,null,null,null]},{"r":"R5","w":[562,561,560,558,556,554,null,null,null]},{"r":"R7","w":[479,478,477,475,473,472,null,null,null]},{"r":"R8","w":[629,628,627,626,624,622,null,null,null]},{"r":"R10","w":[389,388,387,386,385,382,null,null,null]}]},"m19":{"n":19,"fecha":"2026-11-23","hora":"01:42","packing":"PK3","variedad":"CANDY HEARTS","turno":"DIURNO","fundo":"YAURILLA","lote":"3","obs":"","racimos":[{"r":"R7","w":[652,651,650,649,648,646,null,null,null]},{"r":"R9","w":[618,612,609,606,594,592,null,null,null]},{"r":"R10","w":[548,548,548,548,548,544,null,null,null]},{"r":"R15","w":[438,438,435,432,428,425,null,null,null]},{"r":"R6","w":[648,648,647,646,644,642,null,null,null]},{"r":"R2","w":[570,570,569,568,566,564,null,null,null]}]},"m20":{"n":20,"fecha":"2026-11-23","hora":"07:30","packing":"PK3","variedad":"ALLISON","turno":"DIURNO","fundo":"YAURILLA","lote":"6","obs":"","racimos":[{"r":"R3","w":[565,564,563,562,548,548,null,null,null]},{"r":"R1","w":[1113,1110,1109,1108,1100,1090,null,null,null]},{"r":"R9","w":[434,434,434,434,428,425,null,null,null]},{"r":"R7","w":[569,568,568,568,564,560,null,null,null]},{"r":"R4","w":[643,642,642,642,638,634,null,null,null]},{"r":"R12","w":[553,552,551,550,546,546,null,null,null]}]},"m21":{"n":21,"fecha":"2026-11-23","hora":"12:30","packing":"PK1","variedad":"RED GLOBE","turno":"DIURNO","fundo":"YAURILLA","lote":"50","obs":"","racimos":[{"r":"R1","w":[1286,1285,1283,1281,1279,1267,null,null,null]},{"r":"R2","w":[1224,1222,1220,1218,1215,1204,null,null,null]},{"r":"R3","w":[687,686,685,684,683,676,null,null,null]},{"r":"R4","w":[894,893,891,889,887,880,null,null,null]},{"r":"R5","w":[1447,1446,1445,1443,1441,1424,null,null,null]},{"r":"R6","w":[922,922,922,922,922,914,null,null,null]},{"r":"R7","w":[1213,1212,1211,1210,1208,1196,null,null,null]},{"r":"R8","w":[1107,1106,1104,1102,1100,1088,null,null,null]},{"r":"R9","w":[1130,1129,1128,1126,1124,1112,null,null,null]},{"r":"R10","w":[822,821,820,819,818,808,null,null,null]},{"r":"R11","w":[574,573,572,571,570,564,null,null,null]}]},"m22":{"n":22,"fecha":"2026-11-25","hora":"10:30","packing":"PK3","variedad":"ALLISON","turno":"DIURNO","fundo":"YAURILLA","lote":"7","obs":"","racimos":[{"r":"R10","w":[589,588,587,586,585,584,null,null,null]},{"r":"R2","w":[537,536,536,535,534,530,null,null,null]},{"r":"R5","w":[582,582,581,580,578,576,null,null,null]},{"r":"R6","w":[709,707,706,705,704,704,null,null,null]},{"r":"R8","w":[687,685,683,680,676,672,null,null,null]},{"r":"R13","w":[515,514,514,513,512,510,null,null,null]}]},"m23":{"n":23,"fecha":"2026-11-25","hora":"01:00","packing":"PK3","variedad":"ALLISON","turno":"DIURNO","fundo":"YAURILLA","lote":"6","obs":"","racimos":[{"r":"R1","w":[546,544,543,542,540,536,null,null,null]},{"r":"R2","w":[695,694,693,692,690,686,null,null,null]},{"r":"R3","w":[533,532,530,529,528,524,null,null,null]},{"r":"R4","w":[581,580,579,578,576,570,null,null,null]},{"r":"R5","w":[575,574,573,572,570,570,null,null,null]},{"r":"R6","w":[630,626,626,625,624,622,null,null,null]}]},"m24":{"n":24,"fecha":"2026-11-25","hora":"12:00","packing":"PK1","variedad":"RED GLOBE","turno":"DIURNO","fundo":"YAURILLA","lote":"50","obs":"","racimos":[{"r":"R1","w":[1210,1209,1209,1208,1207,1206,null,null,null]},{"r":"R2","w":[692,691,690,687,686,685,null,null,null]},{"r":"R3","w":[1144,1140,1135,1130,1127,1124,null,null,null]},{"r":"R4","w":[694,694,693,692,691,690,null,null,null]},{"r":"R5","w":[1264,1264,1264,1263,1261,1260,null,null,null]}]},"m25":{"n":25,"fecha":"2026-11-26","hora":"08:31","packing":"PK3","variedad":"CANDY HEARTS","turno":"DIURNO","fundo":"YAURILLA","lote":"3","obs":"","racimos":[{"r":"R6","w":[340,336,334,333,330,327,null,null,null]},{"r":"R7","w":[592,588,585,578,576,574,null,null,null]},{"r":"R8","w":[478,476,476,475,474,472,null,null,null]},{"r":"R9","w":[380,376,375,374,372,370,null,null,null]},{"r":"R10","w":[444,443,442,441,440,436,null,null,null]},{"r":"R12","w":[400,399,398,397,396,393,null,null,null]}]},"m26":{"n":26,"fecha":"2026-11-27","hora":"12:35","packing":"PK1","variedad":"RED GLOBE","turno":"DIURNO","fundo":"YAURILLA","lote":"50","obs":"","racimos":[{"r":"R9","w":[530,529,527,526,525,520,null,null,null]},{"r":"R8","w":[600,598,596,594,593,584,null,null,null]},{"r":"R7","w":[609,608,607,605,604,602,null,null,null]},{"r":"R5","w":[524,522,521,520,519,512,null,null,null]},{"r":"R4","w":[754,752,751,750,749,744,null,null,null]},{"r":"R10","w":[406,405,404,403,402,396,null,null,null]},{"r":"R3","w":[920,917,914,912,911,902,null,null,null]},{"r":"R6","w":[434,433,432,431,429,424,null,null,null]},{"r":"R1","w":[712,710,708,706,705,696,null,null,null]}]},"m28":{"n":28,"fecha":"2026-11-30","hora":"10:28","packing":"PK1","variedad":"RED GLOBE","turno":"DIURNO","fundo":"YAURILLA","lote":"50","obs":"","racimos":[{"r":"R1","w":[1058,1055,1054,1052,1050,1044,null,null,null]},{"r":"R2","w":[595,594,593,592,592,586,null,null,null]},{"r":"R3","w":[668,667,666,665,665,660,null,null,null]},{"r":"R4","w":[577,576,575,574,573,570,null,null,null]},{"r":"R5","w":[533,532,531,530,530,528,null,null,null]},{"r":"R6","w":[532,530,529,527,527,524,null,null,null]},{"r":"R7","w":[485,485,484,483,483,480,null,null,null]},{"r":"R8","w":[665,664,663,662,662,560,null,null,null]},{"r":"R9","w":[476,475,474,473,472,468,null,null,null]},{"r":"R10","w":[527,526,525,524,524,520,null,null,null]}]},"m29":{"n":29,"fecha":"2026-11-30","hora":"12:15","packing":"PK1","variedad":"COTTON CANDY","turno":"DIURNO","fundo":"YAURILLA","lote":"2","obs":"","racimos":[{"r":"R1","w":[586,582,580,575,570,562,null,null,null]},{"r":"R2","w":[552,551,550,549,549,544,null,null,null]},{"r":"R3","w":[523,520,518,514,514,510,null,null,null]},{"r":"R4","w":[713,713,711,710,710,702,null,null,null]},{"r":"R5","w":[515,512,508,507,504,498,null,null,null]},{"r":"R6","w":[529,526,522,519,517,514,null,null,null]},{"r":"R7","w":[539,538,537,536,534,522,null,null,null]},{"r":"R8","w":[847,845,842,841,841,824,null,null,null]},{"r":"R9","w":[588,586,586,585,585,578,null,null,null]},{"r":"R10","w":[557,555,553,551,551,516,null,null,null]}]},"m30":{"n":30,"fecha":"2026-12-01","hora":"07:00","packing":"PK1","variedad":"RED GLOBE","turno":"DIURNO","fundo":"YAURILLA","lote":"50","obs":"","racimos":[{"r":"R1","w":[663,662,662,661,661,658,null,null,null]},{"r":"R2","w":[497,496,495,494,493,480,null,null,null]},{"r":"R3","w":[1021,1020,1018,1017,1016,1008,null,null,null]},{"r":"R4","w":[429,429,428,427,427,424,null,null,null]},{"r":"R5","w":[565,565,564,564,564,558,null,null,null]},{"r":"R6","w":[412,412,411,411,411,308,null,null,null]},{"r":"R7","w":[476,475,475,474,474,470,null,null,null]},{"r":"R8","w":[630,629,628,628,627,620,null,null,null]},{"r":"R9","w":[618,617,616,616,615,608,null,null,null]},{"r":"R10","w":[448,447,447,446,445,442,null,null,null]},{"r":"R11","w":[359,359,358,358,358,354,null,null,null]},{"r":"R12","w":[367,367,366,366,366,360,null,null,null]}]}}; /* muestras de tu Excel 2026-27 al 03/12 */
+let M=LS.get('ccp_cache',null)||JSON.parse(JSON.stringify(BASE));       // muestras (copia en este equipo)
+let LOG=LS.get('ccp_log',[]), NEWM=LS.get('ccp_new',{}); // cambios aún no pasados al Excel
+const saveLog=()=>{LS.set('ccp_log',LOG);LS.set('ccp_new',NEWM)};
+try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
+let Q=LS.get('ccp_queue',{});       // id -> true (cambios por subir)
+let online=navigator.onLine, syncing=false, loaded=false, view='pesar', curM=LS.get('ccp_curM',''), curE=null, editing=false;
+const saveLocal=()=>{LS.set('ccp_cache',M);LS.set('ccp_queue',Q)};
+const fmtD=s=>s?s.slice(8,10)+'/'+s.slice(5,7)+'/'+s.slice(0,4):'';
+const addDays=(s,n)=>{const d=new Date(s+'T12:00:00');d.setDate(d.getDate()+n);return d.toISOString().slice(0,10)};
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+const num=v=>v==null||v===''||isNaN(v)?null:Number(v);
+const pct=v=>v==null?'–':(v*100).toFixed(2).replace('.',',')+'%';
+function toast(t){const e=$('toast');e.textContent=t;e.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>e.hidden=true,2600)}
+const sorted=()=>Object.entries(M).sort((a,b)=>(b[1].fecha||'').localeCompare(a[1].fecha||'')||(b[1].n||0)-(a[1].n||0));
+const label=m=>'#'+m.n+' · '+(m.variedad||'—')+' · '+fmtD(m.fecha)+' · '+(m.packing||'');
+const stageDone=(m,k)=>m.racimos.length>0&&m.racimos.every(r=>num(r.w[k])!=null);
+const stageAny=(m,k)=>m.racimos.some(r=>num(r.w[k])!=null);
+const nextStage=m=>{for(let k=0;k<9;k++)if(!stageDone(m,k))return k;return 8};
+const SH=['Campo','Recep','Gasif','Aire','CMP','Pref','D20','D40','D60'];
+/* revisa cada racimo: sube (peso mayor que la etapa anterior), baja >5%, o falta (la muestra ya tiene esa etapa y este racimo no) */
+function analyze(m){let up=0,hi=0,miss=0;const last=(()=>{let L=-1;for(let k=0;k<9;k++)if(stageAny(m,k))L=k;return L})();
+  const cells=m.racimos.map(r=>{let prev=null;return r.w.map((v0,k)=>{const v=num(v0);let c='na';
+    if(v==null){if(k<=last){c='miss';miss++}}else{c='';if(prev!=null&&prev>0){if(v>prev){c='up';up++}else if((prev-v)/prev>0.05){c='hi';hi++}}prev=v}
+    return {v,c}})});return {up,hi,miss,cells,last}}
+
+/* ---------- sincronización con la hoja de Google ---------- */
+let API=LS.get('ccp_api',''), lastOk=LS.get('ccp_last','');
+function pendCount(){return Object.keys(NEWM).length+new Set(LOG.filter(x=>!NEWM[x.id]).map(x=>x.id)).size}
+function setSync(){const n=Object.keys(Q).length,el=$('sync');online=navigator.onLine;
+  if(!API){const p=pendCount();el.classList.toggle('pend',p>0);el.classList.remove('off');$('syncTxt').textContent=p?p+' muestra'+(p>1?'s':'')+' sin exportar':'Todo exportado';return}
+  el.classList.toggle('pend',n>0&&online);el.classList.toggle('off',!online);
+  $('syncTxt').textContent=!online?(n?'Sin señal · '+n+' en este equipo':'Sin señal'):syncing?'Subiendo…':n?n+' por subir':'Todo subido'}
+function merge(rem){const nm=Object.assign({},rem||{});for(const id in Q)if(M[id])nm[id]=M[id];M=nm;saveLocal();if(!editing)renderAll()}
+async function call(body){const r=await fetch(API,body?{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(body)}:{method:'GET'});
+  const j=await r.json();if(!j.ok)throw new Error(j.error||'error');return j}
+async function pushAll(force){online=navigator.onLine;if(syncing||!API||!online)return setSync();syncing=true;setSync();
+  try{const ids=Object.keys(Q);let j;
+    if(ids.length){const snap={};ids.forEach(id=>snap[id]=JSON.stringify(M[id]));
+      j=await call({muestras:ids.filter(id=>M[id]).map(id=>Object.assign({id},M[id]))});
+      ids.forEach(id=>{if(JSON.stringify(M[id])===snap[id]){delete Q[id];delete NEWM[id];LOG=LOG.filter(x=>x.id!==id)}});saveLog();}   // si cambió mientras subía, queda para la próxima
+    else if(force||!lastOk||Date.now()-Date.parse(lastOk)>60000){j=await call(null)}
+    if(j){lastOk=new Date().toISOString();LS.set('ccp_last',lastOk);merge(j.muestras)}
+  }catch(e){if(force)toast('No se pudo conectar con la hoja. Revisa el enlace en Ajustes.')}
+  syncing=false;setSync()}
+window.addEventListener('online',()=>pushAll());window.addEventListener('offline',setSync);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)pushAll()});setInterval(pushAll,30000);
+$('sync').onclick=()=>{if(!API){show('exp');return}if(!navigator.onLine){toast('Sin señal: se sube cuando vuelva');return}pushAll(true)};
+$('apiUrl').value=API;
+$('apiUrl').addEventListener('change',e=>{API=e.target.value.trim();LS.set('ccp_api',API);lastOk='';if(API){Object.keys(NEWM).forEach(id=>Q[id]=true);LOG.forEach(x=>Q[x.id]=true);saveLocal();toast('Enlace guardado: subiendo lo anotado aquí');pushAll(true)}setSync()});
+if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
+
+/* ---------- vistas ---------- */
+function show(v){view=v;['pesar','nueva','pend','comp','exp'].forEach(x=>{$('v-'+x).hidden=x!==v;$('t-'+x).setAttribute('aria-selected',x===v)});
+  $('bgTxt').textContent=v==='nueva'?'Crear muestra':'Guardar';
+  $('bGuardar').hidden=v==='pend'||v==='exp'||v==='comp';$('bNueva').hidden=v==='nueva';document.querySelector('.bar').hidden=v==='comp';renderAll();window.scrollTo(0,0)}
+['pesar','nueva','pend','comp','exp'].forEach(x=>$('t-'+x).onclick=()=>show(x));
+$('bNueva').onclick=()=>show('nueva');
+
+function fillSel(){const s=$('selM'),list=sorted();s.textContent='';
+  const o0=document.createElement('option');o0.value='';o0.textContent=list.length?'Seleccionar muestra':'Aún no hay muestras: crea una con +1 Nueva';s.appendChild(o0);
+  list.forEach(([id,m])=>{const o=document.createElement('option');o.value=id;o.textContent=label(m)+(Q[id]?'  (por subir)':'');s.appendChild(o)});
+  if(curM&&M[curM])s.value=curM;else curM=''}
+function renderPesar(){fillSel();const m=M[curM];const E=$('etapas');E.textContent='';$('racs').textContent='';$('sum').textContent='';
+  $('addR').hidden=!m;$('mInfo').textContent=m?[m.turno,m.fundo,m.lote?'Lote '+m.lote:'',m.racimos.length+' racimos',m.obs].filter(Boolean).join(' · '):'';
+  if(!m){$('racTitle').textContent='Racimos';const d=document.createElement('div');d.className='empty';d.textContent='Escoge una muestra para anotar sus pesos.';$('racs').appendChild(d);return}
+  if(curE==null)curE=nextStage(m);
+  ST.forEach((n,k)=>{const b=document.createElement('button');b.type='button';b.className='chip';b.setAttribute('aria-pressed',k===curE);
+    b.textContent=n;if(stageDone(m,k)){const c=document.createElement('span');c.className='ck';c.textContent='✓';b.appendChild(c)}
+    b.onclick=()=>{curE=k;renderPesar()};E.appendChild(b)});
+  const due=DUE[curE]?' · toca el '+fmtD(addDays(m.fecha,DUE[curE])):'';
+  $('racTitle').textContent='Peso '+ST[curE]+' (g)'+due;
+  m.racimos.forEach((r,i)=>{const row=document.createElement('div');row.className='rac';
+    const rn=document.createElement('div');rn.className='rn';rn.textContent=r.r||('R'+(i+1));
+    const pv=document.createElement('div');pv.className='prev';
+    const inp=document.createElement('input');inp.type='text';inp.inputMode='decimal';inp.placeholder='Entero';inp.id='w_'+i;
+    const v=num(r.w[curE]);inp.value=v==null?'':String(v).replace('.',',');
+    const upd=()=>{pv.textContent='';const val=num(inp.value.replace(',','.'));let pk=curE-1;while(pk>=0&&num(r.w[pk])==null)pk--;
+      if(pk>=0){const p=num(r.w[pk]);const a=document.createElement('div');a.textContent='antes '+String(p).replace('.',',')+' ('+ST[pk]+')';pv.appendChild(a);
+        if(val!=null&&p>0){const l=(p-val)/p;const f=document.createElement('span');
+          if(val>p){f.className='flag up';f.textContent='sube '+String(+(val-p).toFixed(2)).replace('.',',')+' g'}else{f.className=l>0.05?'flag hi':'';f.textContent=l>0.05?'baja '+pct(l)+' (más de 5%)':'baja '+pct(l)}
+          if(f.textContent)pv.appendChild(f)}}
+      else if(curE===0){pv.textContent='primer peso'}};
+    inp.addEventListener('input',()=>{editing=true;upd();summary()});upd();
+    row.append(rn,pv,inp);$('racs').appendChild(row)});
+  summary();renderTable()}
+function renderTable(){const m=M[curM];$('tblTitle').hidden=$('tblCard').hidden=!m;if(!m)return;const a=analyze(m),T=$('mTable');T.textContent='';
+  const hr=document.createElement('tr');const h0=document.createElement('th');h0.textContent='Rac.';hr.appendChild(h0);
+  SH.forEach((n,k)=>{const th=document.createElement('th');th.textContent=n;if(k===curE)th.className='cur';th.title='Pesar '+ST[k];th.onclick=()=>{curE=k;renderPesar()};hr.appendChild(th)});T.appendChild(hr);
+  m.racimos.forEach((r,i)=>{const tr=document.createElement('tr');const td0=document.createElement('td');td0.textContent=r.r||('R'+(i+1));tr.appendChild(td0);
+    a.cells[i].forEach(x=>{const td=document.createElement('td');td.className=x.c;td.textContent=x.v!=null?String(x.v).replace('.',','):x.c==='miss'?'falta':'·';tr.appendChild(td)});T.appendChild(tr)});
+  const S=$('tblSum');S.textContent='';const add=(t,n,cls)=>{const sp=document.createElement('span');sp.className='pill '+cls;sp.textContent=n+' '+t;S.appendChild(sp)};
+  if(a.up)add(a.up===1?'peso sube':'pesos suben',a.up,'late');if(a.hi)add(a.hi===1?'baja más de 5%':'bajan más de 5%',a.hi,'soon');if(a.miss)add(a.miss===1?'peso falta':'pesos faltan',a.miss,'late');
+  if(!a.up&&!a.hi&&!a.miss){const sp=document.createElement('span');sp.textContent='Todos los pesos bajan y no falta ninguno hasta '+ST[Math.max(0,a.last)]+'.';S.appendChild(sp)}}
+function readInputs(){const m=M[curM];return m.racimos.map((r,i)=>{const e=$('w_'+i);return e?num(e.value.replace(',','.')):null})}
+function summary(){const m=M[curM];if(!m)return;const vals=readInputs();let pk=curE-1;
+  const ls=[];m.racimos.forEach((r,i)=>{let k=pk;while(k>=0&&num(r.w[k])==null)k--;const p=k>=0?num(r.w[k]):null,v=vals[i];if(p&&v!=null)ls.push((p-v)/p)});
+  const done=vals.filter(v=>v!=null).length;const S=$('sum');S.textContent='';
+  const a=document.createElement('span');a.append('Anotados ');const b1=document.createElement('b');b1.textContent=done+' de '+vals.length;a.appendChild(b1);
+  const c=document.createElement('span');c.append('Pérdida promedio en esta etapa ');const b2=document.createElement('b');b2.textContent=ls.length?pct(ls.reduce((x,y)=>x+y,0)/ls.length):'–';c.appendChild(b2);
+  S.append(a,c)}
+$('qN').addEventListener('input',e=>{const q=e.target.value.replace(/\D/g,'');$('qHint').textContent='';if(!q)return;
+  const f=Object.entries(M).find(([,m])=>String(m.n)===q);if(f){if(curM!==f[0]){curM=f[0];LS.set('ccp_curM',curM);curE=null;editing=false;renderPesar()}}else $('qHint').textContent='No hay muestra #'+q+' todavía.'});
+$('qP').addEventListener('input',renderPend);
+$('selM').onchange=e=>{curM=e.target.value;LS.set('ccp_curM',curM);curE=null;editing=false;renderPesar()};
+$('addR').onclick=()=>{const m=M[curM];if(!m)return;const vals=readInputs();vals.forEach((v,i)=>{m.racimos[i].w[curE]=v});
+  const used=m.racimos.map(r=>parseInt((r.r||'').replace(/\D/g,''))||0);m.racimos.push({r:'R'+(Math.max(0,...used)+1),w:Array(9).fill(null)});renderPesar();
+  const last=$('w_'+(m.racimos.length-1));if(last)last.focus()};
+
+function savePesar(){const m=M[curM];if(!m){toast('Primero escoge una muestra');return}
+  const vals=readInputs();if(vals.every(v=>v==null)&&!m.racimos.some(r=>num(r.w[curE])!=null)){toast('No hay pesos para guardar');return}
+  vals.forEach((v,i)=>{const old=num(m.racimos[i].w[curE]);if(old!==v&&!(old==null&&v==null)){LOG.push({id:curM,r:m.racimos[i].r,k:curE,v,t:Date.now()})}m.racimos[i].w[curE]=v});saveLog();m.editado=new Date().toISOString();if(API)Q[curM]=true;saveLocal();editing=false;
+  const done=stageDone(m,curE);toast(ST[curE]+' guardado en este equipo');
+  if(done&&curE<8&&curE<5)curE++;renderPesar();pushAll()}
+
+/* nueva */
+function prepNueva(){if($('nFecha').value)return;$('nFecha').value=today();const d=new Date();$('nHora').value=String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');
+  const ns=Object.values(M).map(m=>+m.n||0);$('nN').value=(ns.length?Math.max(...ns):0)+1}
+function fillLists(){const pk=$('nPack');if(!pk.options.length)PACKS.forEach(p=>{const o=document.createElement('option');o.textContent=p;pk.appendChild(o)});
+  const vs=[...new Set(VARS.concat(Object.values(M).map(m=>m.variedad).filter(Boolean)))].sort();const dv=$('dlVar');dv.textContent='';vs.forEach(v=>{const o=document.createElement('option');o.value=v;dv.appendChild(o)});
+  const fs=[...new Set(FUNDOS.concat(Object.values(M).map(m=>m.fundo).filter(Boolean)))].sort();const df=$('dlFundo');df.textContent='';fs.forEach(v=>{const o=document.createElement('option');o.value=v;df.appendChild(o)})}
+function saveNueva(){const n=parseInt($('nN').value),nr=Math.min(40,Math.max(1,parseInt($('nR').value)||10));const v=$('nVar').value.trim().toUpperCase();
+  if(!n){toast('Falta el N° de muestra');return}if(!v){toast('Falta la variedad');return}if(!$('nFecha').value){toast('Falta la fecha');return}
+  const id='m'+n;if(M[id]){toast('Ya existe la muestra #'+n);return}
+  M[id]={n,fecha:$('nFecha').value,hora:$('nHora').value,packing:$('nPack').value,variedad:v,turno:$('nTurno').value,fundo:$('nFundo').value.trim().toUpperCase(),lote:$('nLote').value.trim(),obs:$('nObs').value.trim(),
+    racimos:Array.from({length:nr},(_,i)=>({r:'R'+(i+1),w:Array(9).fill(null)})),creado:new Date().toISOString()};
+  NEWM[id]=true;saveLog();if(API)Q[id]=true;saveLocal();curM=id;LS.set('ccp_curM',id);curE=0;['nFecha','nN','nLote','nObs'].forEach(x=>$(x).value='');toast('Muestra #'+n+' creada');show('pesar');pushAll()}
+
+/* pendientes */
+function renderPend(){const L=$('pendList');L.textContent='';const t=today();const items=[];
+  const qp=($('qP').value||'').replace(/\D/g,'');
+  sorted().forEach(([id,m])=>{if(!m.fecha)return;if(qp&&String(m.n)!==qp)return;const k=nextStage(m);const an=analyze(m);if(stageDone(m,8)&&!an.up&&!an.miss)return;
+    let st,cls,txt;if(k<6){st=ST[k];cls='late';txt='falta '+ST[k]}else{const d=addDays(m.fecha,DUE[k]);st=ST[k];
+      if(d<t){cls='late';txt=ST[k]+' atrasado ('+fmtD(d)+')'}else if(d<=addDays(t,2)){cls='soon';txt=ST[k]+' el '+fmtD(d)}else{cls='wait';txt=ST[k]+' el '+fmtD(d)}}
+    if(stageDone(m,8)){cls='wait';txt='completa'}
+    items.push({id,m,k,cls,txt,an,ord:(an.up?'!':'')+(k<6?'0':(cls==='late'?'1':cls==='soon'?'2':'3')+addDays(m.fecha,DUE[k]||0))})});
+  items.sort((a,b)=>a.ord.localeCompare(b.ord));
+  if(!items.length){const d=document.createElement('div');d.className='empty';d.textContent=qp?(M['m'+qp]?'La #'+qp+' está completa y sin alertas.':'No hay muestra #'+qp+'.'):'No hay etapas pendientes.';L.appendChild(d);return}
+  items.forEach(x=>{const b=document.createElement('button');b.className='it';b.type='button';const l=document.createElement('div');
+    const t1=document.createElement('div');t1.className='t';t1.textContent=label(x.m);const t2=document.createElement('div');t2.className='s';t2.textContent=x.m.racimos.length+' racimos · '+(x.m.fundo||'')+(Q[x.id]?' · por subir':'');
+    const dots=document.createElement('div');dots.className='dots';for(let k=0;k<9;k++){const i=document.createElement('i');if(stageDone(x.m,k))i.className='on';dots.appendChild(i)}
+    l.append(t1,t2,dots);const tg=document.createElement('div');tg.className='tags';
+    if(x.an.up){const u=document.createElement('span');u.className='pill late';u.textContent=x.an.up+' sube'+(x.an.up>1?'n':'');tg.appendChild(u)}
+    if(x.an.miss){const u=document.createElement('span');u.className='pill soon';u.textContent=x.an.miss+' falta'+(x.an.miss>1?'n':'');tg.appendChild(u)}
+    const p=document.createElement('span');p.className='pill '+x.cls;p.textContent=x.txt;tg.appendChild(p);b.append(l,tg);
+    b.onclick=()=>{curM=x.id;LS.set('ccp_curM',x.id);curE=x.k;show('pesar')};L.appendChild(b)});
+  if(qp&&!items.length){L.textContent='';const d=document.createElement('div');d.className='empty';d.textContent=M['m'+qp]?'La #'+qp+' está completa y sin alertas.':'No hay muestra #'+qp+'.';L.appendChild(d)}}
+
+/* ajustes */
+function renderExp(){const ms=Object.values(M),p=pendCount(),le=LS.get('ccp_lastexp','');$('eInfo').textContent=ms.length+' muestras en este equipo · '+(p?p+' con datos nuevos sin pasar a tu Excel':'nada nuevo por pasar')+(le?' · último Excel '+new Date(le).toLocaleString('es-PE',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}):'');$('doneBox').hidden=!LS.get('ccp_exported',false)||!p;
+  const L=$('allList');L.textContent='';if(!sorted().length){const d=document.createElement('div');d.className='empty';d.textContent=API?'Aún no hay muestras. Conéctate a internet una vez para traer las registradas.':'Pega arriba el enlace de la hoja para traer las muestras registradas.';L.appendChild(d);return}
+  sorted().forEach(([id,m])=>{const b=document.createElement('button');b.className='it';b.type='button';const l=document.createElement('div');const t1=document.createElement('div');t1.className='t';t1.textContent=label(m);
+    const t2=document.createElement('div');t2.className='s';const done=ST.filter((_,k)=>stageDone(m,k)).length;t2.textContent=m.racimos.length+' racimos · '+done+' de 9 etapas'+(Q[id]?' · por subir':'');l.append(t1,t2);
+    const dots=document.createElement('div');dots.className='dots';for(let k=0;k<9;k++){const i=document.createElement('i');if(stageDone(m,k))i.className='on';dots.appendChild(i)}l.appendChild(dots);
+    b.appendChild(l);b.onclick=()=>{curM=id;LS.set('ccp_curM',id);curE=null;show('pesar')};L.appendChild(b)})}
+/* ---------- Excel: exportar e importar (sin internet) ---------- */
+const XH=['FECHA','HORA DE COSECHA','PACKING','N° MUESTRA','VARIEDAD','TURNO','FUNDO','LOTE','CAMPO','RECEPCION','DESPUES DE GASIFICADO','DESPUES DE AIRE FORAZADO','4TA HORA CMP','DESPUES DE PREFRIO','DIA 20','DIA 30','DIA 21','DIA 302','DIA 40','DIA 60','% CAMPO A PACKING','% GASIFICADO','% AIRE FORZADO','% CMP 4h','% PREFRIO','%DIA 20','%DIA 40','%DIA 60','TOTAL','','NUMERO DE RACIMO'];
+const WC=[8,9,10,11,12,13,14,18,19]; // columnas (0=A) de los 9 pesos
+const xesc=t=>String(t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+const cn=i=>{let s='';i++;while(i){const r=(i-1)%26;s=String.fromCharCode(65+r)+s;i=Math.floor((i-1)/26)}return s};
+const dser=s=>{const p=s.split('-').map(Number);return (Date.UTC(p[0],p[1]-1,p[2])/864e5)+25569};
+function sheetXml(rows){ // rows: [{m,rc,first}] ; estilos: 1 fecha, 2 hora, 3 %, 4 encabezado, 5-8 iguales en amarillo
+  let x='<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews><cols><col min="1" max="31" width="11" customWidth="1"/></cols><sheetData>';
+  x+='<row r="1">'+XH.map((h,i)=>h?'<c r="'+cn(i)+'1" t="inlineStr" s="4"><is><t>'+xesc(h)+'</t></is></c>':'').join('')+'</row>';
+  rows.forEach((o,j)=>{const R=j+2,m=o.m,rc=o.rc,y=o.first?1:0,c=[];const sty=st=>y?(st?st+5:5):(st||0);
+    const num=(i,v,st)=>{if(v!=null&&v!==''&&!isNaN(v))c.push('<c r="'+cn(i)+R+'"'+(sty(st)?' s="'+sty(st)+'"':'')+'><v>'+Number(v)+'</v></c>')};
+    const str=(i,v)=>{if(v!=null&&v!=='')c.push('<c r="'+cn(i)+R+'" t="inlineStr"'+(y?' s="5"':'')+'><is><t>'+xesc(v)+'</t></is></c>')};
+    const fx=(i,f,st)=>c.push('<c r="'+cn(i)+R+'"'+(sty(st)?' s="'+sty(st)+'"':'')+'><f>'+xesc(f)+'</f></c>');
+    if(m.fecha)num(0,dser(m.fecha),1);if(m.hora){const h=m.hora.split(':').map(Number);num(1,(h[0]*60+h[1])/1440,2)}
+    str(2,m.packing);num(3,m.n);str(4,m.variedad);str(5,m.turno);str(6,m.fundo);if(m.lote!==''&&!isNaN(m.lote))num(7,m.lote);else str(7,m.lote);
+    rc.w.forEach((v,k)=>{if(k<7)num(WC[k],v)});
+    const P=(a,b)=>`IF(AND(ISNUMBER(${a}${R}),ISNUMBER(${b}${R}),${a}${R}>0),(${a}${R}-${b}${R})/${a}${R},"")`;
+    fx(15,`IF(Q${R}="","",Q${R}/O${R})`,3);fx(16,`IF(R${R}="","",R${R}/2)`);fx(17,`IF(AND(ISNUMBER(O${R}),ISNUMBER(S${R})),O${R}-S${R},"")`);
+    num(18,rc.w[7]);num(19,rc.w[8]);
+    [['I','J'],['J','K'],['K','L'],['L','M'],['M','N'],['N','O'],['O','S'],['S','T']].forEach(([a,b],i)=>fx(20+i,P(a,b),3));
+    fx(28,`IF(COUNT(U${R}:AB${R})=0,"",SUM(U${R}:AB${R}))`,3);str(30,rc.r);
+    x+='<row r="'+R+'">'+c.join('')+'</row>'});
+  return x+'</sheetData></worksheet>'}
+function logXml(){let x='<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><cols><col min="1" max="6" width="16" customWidth="1"/></cols><sheetData>';
+  const H=['N° MUESTRA','VARIEDAD','RACIMO','ETAPA','PESO','ANOTADO'];x+='<row r="1">'+H.map((h,i)=>'<c r="'+cn(i)+'1" t="inlineStr" s="4"><is><t>'+h+'</t></is></c>').join('')+'</row>';
+  LOG.filter(e=>M[e.id]).forEach((e,j)=>{const R=j+2,m=M[e.id];x+='<row r="'+R+'"><c r="A'+R+'"><v>'+m.n+'</v></c><c r="B'+R+'" t="inlineStr"><is><t>'+xesc(m.variedad)+'</t></is></c><c r="C'+R+'" t="inlineStr"><is><t>'+xesc(e.r)+'</t></is></c><c r="D'+R+'" t="inlineStr"><is><t>'+ST[e.k]+'</t></is></c>'+(e.v==null?'':'<c r="E'+R+'"><v>'+e.v+'</v></c>')+'<c r="F'+R+'" t="inlineStr"><is><t>'+new Date(e.t).toLocaleString('es-PE')+'</t></is></c></row>'});
+  return x+'</sheetData></worksheet>'}
+function rowsOf(ids){const out=[];ids.map(id=>M[id]).filter(Boolean).sort((a,b)=>(a.fecha||'').localeCompare(b.fecha||'')||a.n-b.n).forEach(m=>m.racimos.forEach((rc,i)=>out.push({m,rc,first:i===0})));return out}
+async function buildXlsx(){const z=new JSZip();
+  const nuevas=Object.keys(NEWM).filter(id=>M[id]),act=[...new Set(LOG.map(e=>e.id))].filter(id=>M[id]&&!NEWM[id]),todas=Object.keys(M);
+  const sh=[['NUEVAS (pegar al final)',sheetXml(rowsOf(nuevas))],['ACTUALIZAR (reemplazar)',sheetXml(rowsOf(act))],['CAMBIOS anotados',logXml()],['bd completa',sheetXml(rowsOf(todas))]];
+  z.file('[Content_Types].xml','<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>'+sh.map((_,i)=>'<Override PartName="/xl/worksheets/sheet'+(i+1)+'.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>').join('')+'</Types>');
+  sh.forEach((x,i)=>z.file('xl/worksheets/sheet'+(i+1)+'.xml',x[1]));
+  z.file('_rels/.rels','<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>');
+  z.file('xl/workbook.xml','<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets>'+sh.map((s,i)=>'<sheet name="'+xesc(s[0])+'" sheetId="'+(i+1)+'" r:id="rId'+(i+1)+'"/>').join('')+'</sheets><calcPr fullCalcOnLoad="1"/></workbook>');
+  z.file('xl/_rels/workbook.xml.rels','<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'+sh.map((_,i)=>'<Relationship Id="rId'+(i+1)+'" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet'+(i+1)+'.xml"/>').join('')+'<Relationship Id="rId99" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>');
+  z.file('xl/styles.xml','<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><numFmts count="2"><numFmt numFmtId="164" formatCode="dd/mm/yyyy"/><numFmt numFmtId="165" formatCode="hh:mm:ss"/></numFmts><fonts count="2"><font><sz val="10"/><name val="Calibri"/></font><font><b/><sz val="10"/><color rgb="FFFFFFFF"/><name val="Calibri"/></font></fonts><fills count="4"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FF2F6B4F"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FFFFFF00"/></patternFill></fill></fills><borders count="1"><border/></borders><cellStyleXfs count="1"><xf/></cellStyleXfs><cellXfs count="9"><xf/><xf numFmtId="164" applyNumberFormat="1"/><xf numFmtId="165" applyNumberFormat="1"/><xf numFmtId="10" applyNumberFormat="1"/><xf fontId="1" fillId="2" applyFont="1" applyFill="1"/><xf fillId="3" applyFill="1"/><xf numFmtId="164" fillId="3" applyNumberFormat="1" applyFill="1"/><xf numFmtId="165" fillId="3" applyNumberFormat="1" applyFill="1"/><xf numFmtId="10" fillId="3" applyNumberFormat="1" applyFill="1"/></cellXfs></styleSheet>');
+  return {blob:await z.generateAsync({type:'blob',mimeType:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}),nuevas:nuevas.length,act:act.length}}
+async function exportar(){if(!window.JSZip){toast('Falta el generador de Excel: abre la app una vez con señal');return}
+  try{const r=await buildXlsx();const d=new Date(),name='pesos_'+d.getFullYear()+String(d.getMonth()+1).padStart(2,'0')+String(d.getDate()).padStart(2,'0')+'_'+String(d.getHours()).padStart(2,'0')+String(d.getMinutes()).padStart(2,'0')+'.xlsx';
+    const file=new File([r.blob],name,{type:r.blob.type});
+    if(/iPhone|iPad|iPod|Android/i.test(navigator.userAgent)&&navigator.canShare&&navigator.canShare({files:[file]})){try{await navigator.share({files:[file],title:name})}catch(e){if(e&&e.name==='AbortError')return}}
+    else{const a=document.createElement('a');a.href=URL.createObjectURL(r.blob);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},4000)}
+    LS.set('ccp_exported',true);LS.set('ccp_lastexp',new Date().toISOString());toast('Excel listo: '+r.nuevas+' nuevas · '+r.act+' para actualizar');renderExp()}catch(e){toast('No se pudo crear el Excel')}}
+$('bExp').onclick=exportar;
+$('bDone').onclick=()=>{LOG=[];NEWM={};saveLog();LS.set('ccp_exported',false);toast('Listo: el próximo Excel trae solo lo nuevo');renderExp();setSync()};
+const norm=t=>String(t||'').toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/\s+/g,' ').trim();
+async function importar(f){if(!window.JSZip){toast('Falta el lector de Excel: abre la app una vez con señal');return}
+  try{const z=await JSZip.loadAsync(f);const P=new DOMParser(),rd=async p=>{const e=z.file(p);return e?P.parseFromString(await e.async('string'),'application/xml'):null};
+    const wbx=await rd('xl/workbook.xml'),rels=await rd('xl/_rels/workbook.xml.rels');const sheets=[...wbx.getElementsByTagName('sheet')];
+    const fromMaster=sheets.some(s=>norm(s.getAttribute('name'))==='BD DESHIDRATACION');
+    const sh=sheets.find(s=>norm(s.getAttribute('name'))==='BD DESHIDRATACION')||sheets.find(s=>norm(s.getAttribute('name'))==='BD COMPLETA')||sheets[0];const rid=sh.getAttribute('r:id')||sh.getAttributeNS('http://schemas.openxmlformats.org/officeDocument/2006/relationships','id');
+    let tgt=[...rels.getElementsByTagName('Relationship')].find(r=>r.getAttribute('Id')===rid).getAttribute('Target');tgt=tgt.replace(/^\/?(xl\/)?/,'xl/');
+    const ssx=await rd('xl/sharedStrings.xml');const SS=ssx?[...ssx.getElementsByTagName('si')].map(si=>[...si.getElementsByTagName('t')].map(t=>t.textContent).join('')):[];
+    const sx=await rd(tgt);const rows={};
+    [...sx.getElementsByTagName('c')].forEach(c=>{const ref=c.getAttribute('r'),m=ref.match(/^([A-Z]+)(\d+)$/);const t=c.getAttribute('t');const v=c.getElementsByTagName('v')[0];let val=null;
+      if(t==='s'&&v)val=SS[+v.textContent];else if(t==='inlineStr')val=[...c.getElementsByTagName('t')].map(x=>x.textContent).join('');else if(t==='str'||t==='e')val=v?v.textContent:null;else if(v)val=Number(v.textContent);
+      (rows[m[2]]=rows[m[2]]||{})[m[1]]=val});
+    const hdr=rows['1']||{},col={};Object.entries(hdr).forEach(([k,v])=>{const n=norm(v);if(n&&!(n in col))col[n]=k});
+    const need={fecha:'FECHA',hora:'HORA DE COSECHA',packing:'PACKING',n:'N° MUESTRA',variedad:'VARIEDAD',turno:'TURNO',fundo:'FUNDO',lote:'LOTE',r:'NUMERO DE RACIMO'};
+    const WN=['CAMPO','RECEPCION','DESPUES DE GASIFICADO','DESPUES DE AIRE FORAZADO','4TA HORA CMP','DESPUES DE PREFRIO','DIA 20','DIA 40','DIA 60'];
+    const K={};for(const [k,h] of Object.entries(need)){K[k]=col[norm(h)]}if(!K.n){toast('No encontré la columna N° MUESTRA en ese Excel');return}
+    const KW=WN.map(h=>col[norm(h)]);const iso=v=>{if(typeof v==='number'){const d=new Date(Math.round((v-25569)*864e5));return d.toISOString().slice(0,10)}const m=String(v||'').match(/(\d{1,2})\/(\d{1,2})\/(\d{4})/);return m?m[3]+'-'+m[2].padStart(2,'0')+'-'+m[1].padStart(2,'0'):''};
+    const hm=v=>{if(typeof v==='number'){const t=Math.round((v%1)*1440);return String(Math.floor(t/60)).padStart(2,'0')+':'+String(t%60).padStart(2,'0')}return ''};
+    const NM={};Object.keys(rows).map(Number).filter(r=>r>1).sort((a,b)=>a-b).forEach(r=>{const R=rows[r],n=R[K.n];if(n==null||n==='')return;const id='m'+n;
+      if(!NM[id])NM[id]={n:Number(n),fecha:iso(R[K.fecha]),hora:hm(R[K.hora]),packing:String(R[K.packing]||''),variedad:String(R[K.variedad]||''),turno:String(R[K.turno]||''),fundo:String(R[K.fundo]||''),lote:String(R[K.lote]??''),obs:'',racimos:[]};
+      NM[id].racimos.push({r:String(R[K.r]||('R'+(NM[id].racimos.length+1))),w:KW.map(k=>typeof R[k]==='number'?R[k]:null)})});
+    const cnt=Object.keys(NM).length;if(!cnt){toast('Ese Excel no tiene muestras');return}
+    // UNIR (nunca borra): muestras nuevas se agregan; pesos que vienen en el archivo se completan o actualizan
+    let nNew=0,nW=0;const now=Date.now();
+    for(const id in NM){const f=NM[id];
+      if(!M[id]){M[id]=f;nNew++;if(!fromMaster)NEWM[id]=true;continue}
+      const m=M[id];['fecha','hora','packing','variedad','turno','fundo','lote'].forEach(k=>{if((m[k]==null||m[k]==='')&&f[k])m[k]=f[k]});
+      f.racimos.forEach(fr=>{let rc=m.racimos.find(x=>x.r===fr.r);if(!rc){rc={r:fr.r,w:Array(9).fill(null)};m.racimos.push(rc)}
+        fr.w.forEach((v,k)=>{if(v==null)return;const old=num(rc.w[k]);if(old===v)return;
+          rc.w[k]=v;nW++;if(!fromMaster&&!NEWM[id])LOG.push({id,r:fr.r,k,v,t:now})})})}
+    saveLog();saveLocal();
+    toast(fromMaster?('Tu Excel: '+cnt+' muestras · '+nNew+' nuevas aquí · '+nW+' pesos al día'):('Del celular: '+nNew+' muestras nuevas · '+nW+' pesos cargados'));renderAll();setSync()}catch(e){toast('No pude leer ese archivo. Debe ser .xlsx')}}
+$('fImp').addEventListener('change',e=>{const f=e.target.files[0];if(f)importar(f);e.target.value=''});
+
+$('bGuardar').onclick=()=>{if(view==='pesar')savePesar();else if(view==='nueva')saveNueva()};
+function renderAll(){if(view==='pesar')renderPesar();else if(view==='nueva'){fillLists();prepNueva()}else if(view==='pend')renderPend();else if(view==='comp')compRender($('v-comp'),M,{clickable:true,onOpen:id=>{curM=id;LS.set('ccp_curM',id);curE=null;show('pesar')}});else renderExp()}
+renderAll();setSync();pushAll();
+</script>
+
+</body></html>
