@@ -652,7 +652,9 @@ function analyze(m){let up=0,hi=0,miss=0;const last=(()=>{let L=-1;for(let k=0;k
     return {v,c}})});return {up,hi,miss,cells,last}}
 
 /* ---------- sincronización con la hoja de Google ---------- */
-let API=LS.get('ccp_api',''), lastOk=LS.get('ccp_last','');
+const API_DEF='https://script.google.com/macros/s/AKfycbybJ3l_xC3QxzeBOBHedLe9KU6BJbAPanKc2U4JU53ds8jNTh9B0ZyO_P2-zAFJp0IT/exec'; // hoja de basedatosdeshidratacion@gmail.com
+let API=LS.get('ccp_api','')||API_DEF, lastOk=LS.get('ccp_last','');
+if(!LS.get('ccp_api_init',false)){LS.set('ccp_api',API);Object.keys(M).forEach(id=>Q[id]=true);saveLocal();LS.set('ccp_api_init',true)} // primera vez: sube todo lo de este equipo
 function pendCount(){return Object.keys(NEWM).length+new Set(LOG.filter(x=>!NEWM[x.id]).map(x=>x.id)).size}
 function setSync(){const n=Object.keys(Q).length,el=$('sync');online=navigator.onLine;
   if(!API){const p=pendCount();el.classList.toggle('pend',p>0);el.classList.remove('off');$('syncTxt').textContent=p?p+' muestra'+(p>1?'s':'')+' sin exportar':'Todo exportado';return}
