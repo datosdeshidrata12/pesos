@@ -654,6 +654,7 @@ function analyze(m){let up=0,hi=0,miss=0;const last=(()=>{let L=-1;for(let k=0;k
 /* ---------- sincronización con la hoja de Google ---------- */
 const API_DEF='https://script.google.com/macros/s/AKfycbybJ3l_xC3QxzeBOBHedLe9KU6BJbAPanKc2U4JU53ds8jNTh9B0ZyO_P2-zAFJp0IT/exec'; // hoja de basedatosdeshidratacion@gmail.com
 let API=LS.get('ccp_api','')||API_DEF, lastOk=LS.get('ccp_last','');
+if(!LS.get('ccp_fix_fechas',false)){for(const id in BASE){const m=M[id],b=BASE[id];if(m&&b&&b.fecha&&m.fecha&&m.fecha!==b.fecha&&addDays(m.fecha,1)===b.fecha){m.fecha=b.fecha;Q[id]=true}}saveLocal();LS.set('ccp_fix_fechas',true)} // corrige fechas que la hoja corrió un día
 if(!LS.get('ccp_api_init',false)){LS.set('ccp_api',API);Object.keys(M).forEach(id=>Q[id]=true);saveLocal();LS.set('ccp_api_init',true)} // primera vez: sube todo lo de este equipo
 function pendCount(){return Object.keys(NEWM).length+new Set(LOG.filter(x=>!NEWM[x.id]).map(x=>x.id)).size}
 function setSync(){const n=Object.keys(Q).length,el=$('sync');online=navigator.onLine;
@@ -885,7 +886,8 @@ async function importar(f){if(!window.JSZip){toast('Falta el lector de Excel: ab
       f.racimos.forEach(fr=>{let rc=m.racimos.find(x=>x.r===fr.r);if(!rc){rc={r:fr.r,w:Array(9).fill(null)};m.racimos.push(rc)}
         fr.w.forEach((v,k)=>{if(v==null)return;const old=num(rc.w[k]);if(old===v)return;
           rc.w[k]=v;nW++;if(!fromMaster&&!NEWM[id])LOG.push({id,r:fr.r,k,v,t:now})})})}
-    saveLog();saveLocal();
+    if(API){for(const id in NM){if(!fromMaster||NEWM[id]||LOG.some(x=>x.id===id))Q[id]=true}if(fromMaster)Object.keys(NM).forEach(id=>Q[id]=true)}
+    saveLog();saveLocal();if(API)pushAll(true);
     toast(fromMaster?('Tu Excel: '+cnt+' muestras · '+nNew+' nuevas aquí · '+nW+' pesos al día'):('Del celular: '+nNew+' muestras nuevas · '+nW+' pesos cargados'));renderAll();setSync()}catch(e){toast('No pude leer ese archivo. Debe ser .xlsx')}}
 $('fImp').addEventListener('change',e=>{const f=e.target.files[0];if(f)importar(f);e.target.value=''});
 
