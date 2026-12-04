@@ -60,6 +60,18 @@ input:focus,select:focus,textarea:focus,button:focus-visible{outline:2px solid v
 .erac{display:grid;grid-template-columns:1fr auto;gap:8px;align-items:center;padding:8px 14px;border-bottom:1px solid var(--line)}
 .erac:last-child{border-bottom:0}.erac small{color:var(--muted);font-size:12px}
 .erac button{border:1.5px solid var(--up);color:var(--up);background:none;border-radius:8px;padding:6px 10px;font:700 12px var(--f-b);cursor:pointer}
+.gtop{display:grid;grid-template-columns:auto 1fr auto;gap:8px;align-items:center;padding:12px 14px;border-bottom:1px solid var(--line)}
+.gtop label{font-weight:700;font-size:14px}.gtop .qbtn{border:0;border-radius:10px;background:var(--brand);color:var(--brand-ink);font:800 15px var(--f-d);padding:12px 18px;cursor:pointer}.gtop input{font-size:18px;font-weight:700;text-align:center;padding:10px}
+.gwrap{overflow-x:auto;-webkit-overflow-scrolling:touch}
+.gt{border-collapse:separate;border-spacing:0;font-variant-numeric:tabular-nums}
+.gt th{font-size:11px;color:var(--muted);font-weight:700;padding:6px 4px;text-align:center;white-space:nowrap;position:sticky;top:0;background:var(--card)}
+.gt th small{font-weight:600;color:var(--brand)}
+.gt td{padding:3px;border-top:1px solid var(--line)}
+.gt td:first-child,.gt th:first-child{position:sticky;left:0;background:var(--card);font-family:var(--f-d);font-weight:800;font-size:14px;padding:3px 8px;z-index:1}
+.gt input{width:62px;padding:9px 4px;text-align:center;font-size:15px;border-radius:7px}
+.gt td.up input{background:var(--up-soft);border-color:var(--up);color:var(--up);font-weight:800}
+.gt td.hi input{background:var(--warn-soft);border-color:var(--warn);color:var(--warn);font-weight:700}
+.gt tr.hl td{background:var(--brand-soft)}
 .rac .rn{font-family:var(--f-d);font-weight:800;font-size:15px}
 .rac .prev{font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums;line-height:1.35}
 .rac input{text-align:right;font-variant-numeric:tabular-nums;padding:10px}
@@ -258,17 +270,16 @@ table.mt{border-collapse:collapse;font-size:12.5px;font-variant-numeric:tabular-
     <div class="card">
       <div class="field"><label for="qN">Buscar N° de muestra</label><input id="qN" inputmode="numeric" placeholder="Ej. 14" autocomplete="off"><span class="hint" id="qHint"></span></div>
       <div class="field"><label for="selM">Muestra</label><select id="selM"></select><span class="hint" id="mInfo"></span><button type="button" class="edbtn" id="bEdit" hidden>Editar muestra</button></div>
-      <div class="field"><span class="lab">Etapa</span><div class="chips" id="etapas"></div></div>
     </div>
-    <h2 id="qTitle" hidden>Anotar por N° de racimo <small style="text-transform:none;letter-spacing:0;font-weight:600">(en el orden que lleguen)</small></h2>
-    <div class="card" id="qCard" hidden><div class="quick" id="quick"></div><div class="qlog" id="qlog"></div></div>
-    <h2 id="racTitle">Racimos</h2>
-    <div class="card" id="racs"></div>
-    <div class="card"><div class="sumrow" id="sum"></div></div>
-    <button class="small" id="addR" type="button">+ Agregar racimo</button>
-    <h2 id="tblTitle" hidden>Toda la muestra</h2>
-    <div class="card" id="tblCard" hidden><div class="sumrow" id="tblSum"></div><div class="tw"><table class="mt" id="mTable"></table></div>
-      <div class="legend"><span><i class="lg up"></i>sube (debería bajar)</span><span><i class="lg hi"></i>baja más de 5%</span><span><i class="lg miss"></i>falta</span></div></div>
+    <div class="card" id="gCard" hidden>
+      <div class="gtop"><label for="gR">N° racimo</label><input id="gR" inputmode="numeric" autocomplete="off" placeholder="Ej. 8"><button type="button" class="qbtn" id="gGo">Ir</button></div>
+      <div class="sumrow" id="gSum"></div>
+      <div class="gwrap"><table class="gt" id="gT"></table></div>
+      <div class="legend"><span><i class="lg up"></i>sube (debería bajar)</span><span><i class="lg hi"></i>baja más de 5%</span><span>Enter = siguiente casilla</span></div>
+    </div>
+    <div class="empty card" id="gEmpty">Escoge una muestra para anotar sus pesos.</div>
+    <button class="btn sec" id="bSubir" type="button" style="width:100%">Subir a la hoja</button>
+    <p class="note" style="padding:0 2px">Lo que escribes se guarda en este equipo al instante. Se envía a la hoja <b>solo cuando tocas Subir</b>, así nada se mueve mientras trabajas.</p>
   </section>
 
   <!-- NUEVA -->
@@ -308,8 +319,10 @@ table.mt{border-collapse:collapse;font-size:12.5px;font-variant-numeric:tabular-
   <section id="v-exp" hidden>
     <div class="card">
       <div class="field"><span class="lab">Pasar a mi Excel</span><span class="hint" id="eInfo"></span></div>
-      <div class="field"><button class="btn pri" id="bExp" type="button">Exportar Excel</button>
-        <span class="hint">Sale un Excel con las columnas de tu <b>bd deshidratación</b> y sus fórmulas. En la PC se descarga (búscalo en Descargas); en el celular se abre el menú de compartir.</span></div>
+      <div class="field"><button class="btn pri" id="bExpFull" type="button">Exportar Excel completo</button>
+        <span class="hint">Igual a tu Excel: <b>bd deshidratación</b> con sus colores y filas amarillas, <b>COMPARATIVO</b> con sus fórmulas y gráficos, y <b>bd 2025-26</b>. En la PC queda en Descargas; en el celular se abre el menú de compartir.</span></div>
+      <div class="field"><button class="btn sec" id="bExp" type="button">Solo lo nuevo (para pegar)</button>
+        <span class="hint">Hojas NUEVAS y ACTUALIZAR, para copiar a tu Excel de la carpeta compartida.</span></div>
       <div class="field" id="doneBox" hidden><button class="btn sec" id="bDone" type="button">Ya lo pasé a mi Excel</button>
         <span class="hint">Tócalo cuando ya pegaste los datos. Así el próximo Excel trae solo lo nuevo.</span></div>
     </div>
@@ -660,7 +673,7 @@ function pendCount(){return Object.keys(NEWM).length+new Set(LOG.filter(x=>!NEWM
 function setSync(){const n=Object.keys(Q).length,el=$('sync');online=navigator.onLine;
   if(!API){const p=pendCount();el.classList.toggle('pend',p>0);el.classList.remove('off');$('syncTxt').textContent=p?p+' muestra'+(p>1?'s':'')+' sin exportar':'Todo exportado';return}
   el.classList.toggle('pend',n>0&&online);el.classList.toggle('off',!online);
-  $('syncTxt').textContent=!online?(n?'Sin señal · '+n+' en este equipo':'Sin señal'):syncing?'Subiendo…':n?n+' por subir':'Todo subido'}
+  $('syncTxt').textContent=!online?(n?'Sin señal · '+n+' guardadas aquí':'Sin señal'):syncing?'Subiendo…':n?'Subir ('+n+')':'Todo subido';const bs=$('bSubir');if(bs){bs.textContent=syncing?'Subiendo…':n?'Subir a la hoja ('+n+')':'Actualizar desde la hoja';bs.classList.toggle('pri',n>0)}}
 function merge(rem){const nm=Object.assign({},rem||{});for(const id in Q)if(M[id])nm[id]=M[id];M=nm;saveLocal();if(!editing)renderAll()}
 async function call(body){const r=await fetch(API,body?{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(body)}:{method:'GET'});
   const j=await r.json();if(!j.ok)throw new Error(j.error||'error');return j}
@@ -673,8 +686,8 @@ async function pushAll(force){online=navigator.onLine;if(syncing||!API||!online)
     if(j){lastOk=new Date().toISOString();LS.set('ccp_last',lastOk);merge(j.muestras)}
   }catch(e){if(force)toast('No se pudo conectar con la hoja. Revisa el enlace en Ajustes.')}
   syncing=false;setSync()}
-window.addEventListener('online',()=>pushAll());window.addEventListener('offline',setSync);
-document.addEventListener('visibilitychange',()=>{if(!document.hidden)pushAll()});setInterval(pushAll,30000);
+window.addEventListener('online',setSync);window.addEventListener('offline',setSync);
+
 $('sync').onclick=()=>{if(!API){show('exp');return}if(!navigator.onLine){toast('Sin señal: se sube cuando vuelva');return}pushAll(true)};
 $('apiUrl').value=API;
 $('apiUrl').addEventListener('change',e=>{API=e.target.value.trim();LS.set('ccp_api',API);lastOk='';if(API){Object.keys(M).forEach(id=>Q[id]=true);saveLocal();toast('Enlace guardado: subiendo todas las muestras de este equipo');pushAll(true)}setSync()});
@@ -691,84 +704,41 @@ function fillSel(){const s=$('selM'),list=sorted();s.textContent='';
   const o0=document.createElement('option');o0.value='';o0.textContent=list.length?'Seleccionar muestra':'Aún no hay muestras: crea una con +1 Nueva';s.appendChild(o0);
   list.forEach(([id,m])=>{const o=document.createElement('option');o.value=id;o.textContent=label(m)+(Q[id]?'  (por subir)':'');s.appendChild(o)});
   if(curM&&M[curM])s.value=curM;else curM=''}
-function renderPesar(){fillSel();const m=M[curM];const E=$('etapas');E.textContent='';$('racs').textContent='';$('sum').textContent='';
-  $('addR').hidden=!m;$('bEdit').hidden=!m;$('qTitle').hidden=$('qCard').hidden=!m;$('mInfo').textContent=m?[m.turno,m.fundo,m.lote?'Lote '+m.lote:'',m.racimos.length+' racimos',m.obs].filter(Boolean).join(' · '):'';
-  if(!m){$('racTitle').textContent='Racimos';const d=document.createElement('div');d.className='empty';d.textContent='Escoge una muestra para anotar sus pesos.';$('racs').appendChild(d);return}
-  if(curE==null)curE=nextStage(m);
-  ST.forEach((n,k)=>{if(k===1)return;const pair=k===0;const b=document.createElement('button');b.type='button';b.className='chip';b.setAttribute('aria-pressed',pair?isPair(curE):k===curE);
-    b.textContent=pair?'Campo + Recepción':n;if(pair?(stageDone(m,0)&&stageDone(m,1)):stageDone(m,k)){const c=document.createElement('span');c.className='ck';c.textContent='✓';b.appendChild(c)}
-    b.onclick=()=>{curE=k;renderPesar()};E.appendChild(b)});
-  $('bEdit').hidden=false;renderQuick(m);
-  const due=DUE[curE]?' · toca el '+fmtD(addDays(m.fecha,DUE[curE])):'';
-  $('racTitle').textContent=(isPair(curE)?'Peso Campo y Recepción (g)':'Peso '+ST[curE]+' (g)'+due);
-  if(isPair(curE)){m.racimos.forEach((r,i)=>{const row=document.createElement('div');row.className='rac pair';
-      const rn=document.createElement('div');rn.className='rn';rn.textContent=r.r||('R'+(i+1));
-      const mk=(k,ph)=>{const inp=document.createElement('input');inp.type='text';inp.inputMode='decimal';inp.placeholder=ph;inp.id='w'+k+'_'+i;const v=num(r.w[k]);inp.value=v==null?'':String(v).replace('.',',');return inp};
-      const a=mk(0,'Campo'),b=mk(1,'Recep.'),pv=document.createElement('div');pv.className='pv2';
-      const upd=()=>{const c=num(a.value.replace(',','.')),d=num(b.value.replace(',','.'));pv.textContent='';if(c!=null&&d!=null&&c>0){const f=document.createElement('span');const l=(c-d)/c;if(d>c){f.className='flag up';f.textContent='sube '+String(+(d-c).toFixed(2)).replace('.',',')+' g'}else{f.className=l>0.05?'flag hi':'';f.textContent='baja '+pct(l)+(l>0.05?' (más de 5%)':'')}pv.appendChild(f)}};
-      [a,b].forEach(x=>x.addEventListener('input',()=>{editing=true;upd();summary()}));upd();
-      row.append(rn,a,b,pv);$('racs').appendChild(row)});summary();renderTable();return}
-  m.racimos.forEach((r,i)=>{const row=document.createElement('div');row.className='rac';
-    const rn=document.createElement('div');rn.className='rn';rn.textContent=r.r||('R'+(i+1));
-    const pv=document.createElement('div');pv.className='prev';
-    const inp=document.createElement('input');inp.type='text';inp.inputMode='decimal';inp.placeholder='Entero';inp.id='w_'+i;
-    const v=num(r.w[curE]);inp.value=v==null?'':String(v).replace('.',',');
-    const upd=()=>{pv.textContent='';const val=num(inp.value.replace(',','.'));let pk=curE-1;while(pk>=0&&num(r.w[pk])==null)pk--;
-      if(pk>=0){const p=num(r.w[pk]);const a=document.createElement('div');a.textContent='antes '+String(p).replace('.',',')+' ('+ST[pk]+')';pv.appendChild(a);
-        if(val!=null&&p>0){const l=(p-val)/p;const f=document.createElement('span');
-          if(val>p){f.className='flag up';f.textContent='sube '+String(+(val-p).toFixed(2)).replace('.',',')+' g'}else{f.className=l>0.05?'flag hi':'';f.textContent=l>0.05?'baja '+pct(l)+' (más de 5%)':'baja '+pct(l)}
-          if(f.textContent)pv.appendChild(f)}}
-      else if(curE===0){pv.textContent='primer peso'}};
-    inp.addEventListener('input',()=>{editing=true;upd();summary()});upd();
-    row.append(rn,pv,inp);$('racs').appendChild(row)});
-  summary();renderTable()}
-function renderTable(){const m=M[curM];$('tblTitle').hidden=$('tblCard').hidden=!m;if(!m)return;const a=analyze(m),T=$('mTable');T.textContent='';
-  const hr=document.createElement('tr');const h0=document.createElement('th');h0.textContent='Rac.';hr.appendChild(h0);
-  SH.forEach((n,k)=>{const th=document.createElement('th');th.textContent=n;if(k===curE)th.className='cur';th.title='Pesar '+ST[k];th.onclick=()=>{curE=k;renderPesar()};hr.appendChild(th)});T.appendChild(hr);
-  m.racimos.forEach((r,i)=>{const tr=document.createElement('tr');const td0=document.createElement('td');td0.textContent=r.r||('R'+(i+1));tr.appendChild(td0);
-    a.cells[i].forEach(x=>{const td=document.createElement('td');td.className=x.c;td.textContent=x.v!=null?String(x.v).replace('.',','):x.c==='miss'?'falta':'·';tr.appendChild(td)});T.appendChild(tr)});
-  const S=$('tblSum');S.textContent='';const add=(t,n,cls)=>{const sp=document.createElement('span');sp.className='pill '+cls;sp.textContent=n+' '+t;S.appendChild(sp)};
-  if(a.up)add(a.up===1?'peso sube':'pesos suben',a.up,'late');if(a.hi)add(a.hi===1?'baja más de 5%':'bajan más de 5%',a.hi,'soon');if(a.miss)add(a.miss===1?'peso falta':'pesos faltan',a.miss,'late');
-  if(!a.up&&!a.hi&&!a.miss){const sp=document.createElement('span');sp.textContent='Todos los pesos bajan y no falta ninguno hasta '+ST[Math.max(0,a.last)]+'.';S.appendChild(sp)}}
-function readInputs(k){const m=M[curM];return m.racimos.map((r,i)=>{const e=isPair(curE)?$('w'+(k==null?1:k)+'_'+i):$('w_'+i);return e?num(e.value.replace(',','.')):null})}
-/* pasa lo escrito en la lista a la muestra y registra cambios */
-function commitInputs(){const m=M[curM];if(!m)return 0;let ch=0;const ks=isPair(curE)?[0,1]:[curE];
-  ks.forEach(k=>{const vals=readInputs(k);vals.forEach((v,i)=>{if(i>=m.racimos.length)return;const old=num(m.racimos[i].w[k]);if(old!==v&&!(old==null&&v==null)){LOG.push({id:curM,r:m.racimos[i].r,k,v,t:Date.now()});m.racimos[i].w[k]=v;ch++}})});
-  if(ch){saveLog();m.editado=new Date().toISOString();if(API)Q[curM]=true;saveLocal()}editing=false;return ch}
-/* anotar por N° de racimo, en el orden que llegan */
-function renderQuick(m){const Q2=$('quick');Q2.textContent='';const pair=isPair(curE);
-  const f=(id,lab,ph)=>{const l=document.createElement('label');l.append(lab);const i=document.createElement('input');i.id=id;i.inputMode='decimal';i.autocomplete='off';i.placeholder=ph;l.appendChild(i);Q2.appendChild(l);return i};
-  const ir=f('qR','N° racimo','Ej. 8');const iw=pair?[f('qC','Peso campo','g'),f('qE','Peso recepción','g')]:[f('qW','Peso '+ST[curE],'g')];
-  const b=document.createElement('button');b.type='button';b.className='qbtn';b.textContent='Anotar';Q2.appendChild(b);
-  const go=()=>{const n=rnum(ir.value);if(!n){toast('Escribe el N° de racimo');ir.focus();return}
-    const ks=pair?[0,1]:[curE];const vals=iw.map(x=>num(x.value.replace(',','.')));if(vals.every(v=>v==null)){toast('Escribe el peso');iw[0].focus();return}
-    commitInputs();let rc=m.racimos.find(x=>rnum(x.r)===n);if(!rc){rc={r:'R'+n,w:Array(9).fill(null)};m.racimos.push(rc)}
-    ks.forEach((k,j)=>{const v=vals[j];if(v==null)return;if(num(rc.w[k])!==v){LOG.push({id:curM,r:rc.r,k,v,t:Date.now()});rc.w[k]=v}});
-    saveLog();m.editado=new Date().toISOString();if(API)Q[curM]=true;saveLocal();
-    let msg=rc.r+' · '+vals.map(v=>v==null?'–':String(v).replace('.',',')).join(' / ');let cls='';
-    const kk=ks[ks.length-1],v=num(rc.w[kk]);let pk=kk-1;while(pk>=0&&num(rc.w[pk])==null)pk--;const p=pk>=0?num(rc.w[pk]):null;
-    if(p&&v!=null){if(v>p){cls='up';msg+=' · sube'}else if((p-v)/p>0.05){cls='hi';msg+=' · baja '+pct((p-v)/p)}}
-    QLOG.unshift({msg,cls});QLOG=QLOG.slice(0,8);renderPesar();pushAll();setTimeout(()=>{const x=$('qR');if(x)x.focus()},30)};
-  b.onclick=go;[ir].concat(iw).forEach((x,i,arr)=>x.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();if(i<arr.length-1)arr[i+1].focus();else go()}}));
-  const L=$('qlog');L.textContent='';QLOG.forEach(o=>{const sp=document.createElement('span');sp.className=o.cls;sp.textContent='✓ '+o.msg;L.appendChild(sp)})}
-let QLOG=[];
-function summary(){const m=M[curM];if(!m)return;const vals=readInputs(isPair(curE)?1:curE);let pk=isPair(curE)?0:curE-1;
-  const ls=[];m.racimos.forEach((r,i)=>{let k=pk;while(k>=0&&num(r.w[k])==null)k--;const p=k>=0?num(r.w[k]):null,v=vals[i];if(p&&v!=null)ls.push((p-v)/p)});
-  const done=vals.filter(v=>v!=null).length;const S=$('sum');S.textContent='';
-  const a=document.createElement('span');a.append('Anotados ');const b1=document.createElement('b');b1.textContent=done+' de '+vals.length;a.appendChild(b1);
-  const c=document.createElement('span');c.append('Pérdida promedio en esta etapa ');const b2=document.createElement('b');b2.textContent=ls.length?pct(ls.reduce((x,y)=>x+y,0)/ls.length):'–';c.appendChild(b2);
-  S.append(a,c)}
+const GH=['Campo','Recep.','Gasif.','Aire','CMP','Prefrío','Día 20','Día 40','Día 60'];
+function cellFlag(w,k){const v=num(w[k]);if(v==null)return '';let pk=k-1;while(pk>=0&&num(w[pk])==null)pk--;const p=pk>=0?num(w[pk]):null;if(p==null||!(p>0))return '';if(v>p)return 'up';if((p-v)/p>0.05)return 'hi';return ''}
+function renderPesar(){fillSel();const m=M[curM];$('gCard').hidden=!m;$('gEmpty').hidden=!!m;$('bEdit').hidden=!m;
+  $('mInfo').textContent=m?[m.turno,m.fundo,m.lote?'Lote '+m.lote:'',m.racimos.length+' racimos',m.obs].filter(Boolean).join(' · '):'';
+  if(!m){setSync();return}
+  const T=$('gT');T.textContent='';const hr=document.createElement('tr');const h0=document.createElement('th');h0.textContent='Rac.';hr.appendChild(h0);
+  GH.forEach((n,k)=>{const th=document.createElement('th');th.textContent=n;if(DUE[k]&&m.fecha){const sm=document.createElement('small');sm.textContent=fmtD(addDays(m.fecha,DUE[k])).slice(0,5);th.appendChild(document.createElement('br'));th.appendChild(sm)}hr.appendChild(th)});T.appendChild(hr);
+  m.racimos.forEach((r,i)=>{const tr=document.createElement('tr');tr.id='gr_'+i;const td0=document.createElement('td');td0.textContent=r.r;tr.appendChild(td0);
+    for(let k=0;k<9;k++){const td=document.createElement('td');const inp=document.createElement('input');inp.id='g_'+i+'_'+k;inp.inputMode='decimal';inp.autocomplete='off';inp.enterKeyHint='next';
+      const v=num(r.w[k]);inp.value=v==null?'':String(v).replace('.',',');td.className=cellFlag(r.w,k);
+      inp.addEventListener('input',()=>{editing=true;const w=r.w.slice();w[k]=num(inp.value.replace(',','.'));for(let kk=0;kk<9;kk++){const c=$('g_'+i+'_'+kk);if(c)c.parentNode.className=cellFlag(kk===k?w:Object.assign(w,{}),kk)}});
+      inp.addEventListener('change',()=>commitCell(i,k,inp));
+      inp.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();commitCell(i,k,inp);focusNext(i,k)}});
+      td.appendChild(inp);tr.appendChild(td)}
+    T.appendChild(tr)});
+  gSummary();setSync()}
+function commitCell(i,k,inp){const m=M[curM];if(!m||!m.racimos[i])return;const v=num(inp.value.replace(',','.'));const old=num(m.racimos[i].w[k]);
+  if(old===v||(old==null&&v==null)){editing=false;return}m.racimos[i].w[k]=v;LOG.push({id:curM,r:m.racimos[i].r,k,v,t:Date.now()});saveLog();m.editado=new Date().toISOString();if(API)Q[curM]=true;saveLocal();editing=false;
+  for(let kk=0;kk<9;kk++){const c=$('g_'+i+'_'+kk);if(c)c.parentNode.className=cellFlag(m.racimos[i].w,kk)}gSummary();setSync()}
+function focusNext(i,k){const m=M[curM];let nk=k+1,ni=i;if(nk>8){ni=i+1;nk=m.racimos[ni]?m.racimos[ni].w.findIndex(v=>num(v)==null):0;if(nk<0)nk=0}const c=$('g_'+ni+'_'+nk);if(c){c.focus();c.select&&c.select()}else{const g=$('gR');g.value='';g.focus()}}
+function gSummary(){const m=M[curM];if(!m)return;const a=analyze(m);const S=$('gSum');S.textContent='';const add=(t,n,cls)=>{const sp=document.createElement('span');sp.className='pill '+cls;sp.textContent=n+' '+t;S.appendChild(sp)};
+  if(a.up)add(a.up===1?'peso sube':'pesos suben',a.up,'late');if(a.hi)add(a.hi===1?'baja más de 5%':'bajan más de 5%',a.hi,'soon');if(a.miss)add(a.miss===1?'peso falta':'pesos faltan',a.miss,'wait');
+  if(!a.up&&!a.hi&&!a.miss){const sp=document.createElement('span');sp.textContent=m.racimos.length?'Todo baja normal.':'Escribe el N° de racimo y toca Ir para empezar.';S.appendChild(sp)}}
+function goRacimo(){const m=M[curM];if(!m)return;const n=rnum($('gR').value);if(!n){toast('Escribe el N° de racimo');return}
+  let i=m.racimos.findIndex(x=>rnum(x.r)===n);if(i<0){m.racimos.push({r:'R'+n,w:Array(9).fill(null)});i=m.racimos.length-1;if(API)Q[curM]=true;saveLocal();renderPesar()}
+  const row=$('gr_'+i);if(row){row.classList.add('hl');setTimeout(()=>row.classList.remove('hl'),1600)}
+  let k=m.racimos[i].w.findIndex(v=>num(v)==null);if(k<0)k=8;const c=$('g_'+i+'_'+k);if(c){c.scrollIntoView({block:'center',inline:'center'});c.focus()}$('gR').value=''}
+$('gGo').onclick=goRacimo;$('gR').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();goRacimo()}});
+$('bSubir').onclick=()=>{if(!API){show('exp');return}if(!navigator.onLine){toast('Sin señal: queda guardado aquí, súbelo cuando tengas internet');return}const a=document.activeElement;if(a&&a.id&&a.id.startsWith('g_'))a.blur();pushAll(true)};
+function savePesar(){const a=document.activeElement;if(a&&a.id&&a.id.startsWith('g_')){a.blur()}toast('Guardado en este equipo'+(API?' · toca Subir para enviarlo':''));setSync()}
 $('qN').addEventListener('input',e=>{const q=e.target.value.replace(/\D/g,'');$('qHint').textContent='';if(!q)return;
-  const f=Object.entries(M).find(([,m])=>String(m.n)===q);if(f){if(curM!==f[0]){curM=f[0];LS.set('ccp_curM',curM);curE=null;editing=false;renderPesar()}}else $('qHint').textContent='No hay muestra #'+q+' todavía.'});
+  const f=Object.entries(M).find(([,m])=>String(m.n)===q);if(f){if(curM!==f[0]){curM=f[0];LS.set('ccp_curM',curM);editing=false;renderPesar()}}else $('qHint').textContent='No hay muestra #'+q+' todavía.'});
 $('qP').addEventListener('input',renderPend);
-$('selM').onchange=e=>{curM=e.target.value;LS.set('ccp_curM',curM);curE=null;editing=false;renderPesar()};
-$('addR').onclick=()=>{const m=M[curM];if(!m)return;commitInputs();
-  const used=m.racimos.map(r=>parseInt((r.r||'').replace(/\D/g,''))||0);m.racimos.push({r:'R'+(Math.max(0,...used)+1),w:Array(9).fill(null)});renderPesar();
-  const last=$((isPair(curE)?'w0_':'w_')+(m.racimos.length-1));if(last)last.focus()};
-
-function savePesar(){const m=M[curM];if(!m){toast('Primero escoge una muestra');return}
-  commitInputs();const pair=isPair(curE);const done=pair?(stageDone(m,0)&&stageDone(m,1)):stageDone(m,curE);toast((pair?'Campo y Recepción':ST[curE])+' guardado en este equipo');
-  if(done&&curE<5)curE=pair?2:curE+1;renderPesar();pushAll()}
+$('selM').onchange=e=>{curM=e.target.value;LS.set('ccp_curM',curM);editing=false;renderPesar()};
+let QLOG=[];
 
 /* nueva */
 function prepNueva(){if(editId)return;if($('nFecha').value)return;$('nFecha').value=today();const d=new Date();$('nHora').value=String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');
@@ -781,7 +751,7 @@ function saveNueva(){if(editId)return saveEdit();const n=parseInt($('nN').value)
   const id='m'+n;if(M[id]){toast('Ya existe la muestra #'+n);return}
   M[id]={n,fecha:$('nFecha').value,hora:$('nHora').value,packing:$('nPack').value,variedad:v,turno:$('nTurno').value,fundo:$('nFundo').value.trim().toUpperCase(),lote:$('nLote').value.trim(),obs:$('nObs').value.trim(),
     racimos:Array.from({length:nr},(_,i)=>({r:'R'+(i+1),w:Array(9).fill(null)})),creado:new Date().toISOString()};QLOG=[];
-  NEWM[id]=true;saveLog();if(API)Q[id]=true;saveLocal();curM=id;LS.set('ccp_curM',id);curE=0;['nFecha','nN','nLote','nObs'].forEach(x=>$(x).value='');toast('Muestra #'+n+' creada');show('pesar');pushAll()}
+  NEWM[id]=true;saveLog();if(API)Q[id]=true;saveLocal();curM=id;LS.set('ccp_curM',id);curE=0;['nFecha','nN','nLote','nObs'].forEach(x=>$(x).value='');toast('Muestra #'+n+' creada');show('pesar');setSync()}
 
 /* pendientes */
 function renderPend(){const L=$('pendList');L.textContent='';const t=today();const items=[];
@@ -855,6 +825,40 @@ async function exportar(){if(!window.JSZip){toast('Falta el generador de Excel: 
     else{const a=document.createElement('a');a.href=URL.createObjectURL(r.blob);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},4000)}
     LS.set('ccp_exported',true);LS.set('ccp_lastexp',new Date().toISOString());toast('Excel listo: '+r.nuevas+' nuevas · '+r.act+' para actualizar');renderExp()}catch(e){toast('No se pudo crear el Excel')}}
 $('bExp').onclick=exportar;
+/* Excel completo: usa la plantilla (tu Excel con formato, COMPARATIVO y gráficos) y llena la bd */
+const TPL_S={"y": {"A": 145, "B": 146, "C": 147, "D": 22, "E": 21, "F": 21, "G": 21, "H": 21, "I": 22, "J": 22, "K": 22, "L": 22, "M": 22, "N": 22, "O": 21, "P": 23, "Q": 21, "R": 21, "S": 21, "T": 21, "U": 23, "V": 23, "W": 23, "X": 23, "Y": 23, "Z": 23, "AA": 23, "AB": 23, "AC": 23, "AE": 21, "AF": 0, "AG": 0}, "p": {"A": 142, "B": 143, "C": 144, "D": 55, "E": 19, "F": 19, "G": 19, "H": 19, "I": 14, "J": 14, "K": 14, "L": 14, "M": 14, "N": 14, "O": 19, "P": 20, "Q": 19, "R": 19, "S": 19, "T": 19, "U": 20, "V": 20, "W": 20, "X": 20, "Y": 20, "Z": 20, "AA": 20, "AB": 20, "AC": 20, "AE": 19, "AF": 0, "AG": 0}, "ry": "ht=\"15.75\" customFormat=\"1\" customHeight=\"1\" s=\"28\"", "rp": "ht=\"15.75\" customHeight=\"1\" s=\"139\""};
+async function shareFile(blob,name){const file=new File([blob],name,{type:blob.type});
+  if(/iPhone|iPad|iPod|Android/i.test(navigator.userAgent)&&navigator.canShare&&navigator.canShare({files:[file]})){try{await navigator.share({files:[file],title:name})}catch(e){if(e&&e.name==='AbortError')return false}}
+  else{const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},4000)}return true}
+async function exportarCompleto(){if(!window.JSZip){toast('Falta el generador de Excel: abre la app una vez con señal');return}
+  try{toast('Armando el Excel…');const res=await fetch('plantilla.xlsx');if(!res.ok)throw new Error('plantilla');const z=await JSZip.loadAsync(await res.arrayBuffer());
+    const path='xl/worksheets/sheet1.xml';let sx=await z.file(path).async('string');
+    const rows=rowsOf(Object.keys(M));const CL=['A','B','C','D','E','F','G','H','I','J','K','L','M','N','O','P','Q','R','S','T','U','V','W','X','Y','Z','AA','AB','AC','AD','AE','AF','AG'];
+    let out='';
+    rows.forEach((o,j)=>{const R=j+2,m=o.m,rc=o.rc,S=o.first?TPL_S.y:TPL_S.p,c=[];
+      const sa=col=>S[col]?' s="'+S[col]+'"':'';
+      const nm=(col,v)=>c.push('<c r="'+col+R+'"'+sa(col)+(v==null||v===''||isNaN(v)?'/>':'><v>'+Number(v)+'</v></c>'));
+      const tx=(col,v)=>c.push('<c r="'+col+R+'"'+sa(col)+(v==null||v===''?'/>':' t="inlineStr"><is><t>'+xesc(v)+'</t></is></c>'));
+      const fx=(col,f)=>c.push('<c r="'+col+R+'"'+sa(col)+'><f>'+xesc(f)+'</f></c>');
+      const P=(a,b)=>`IF(AND(ISNUMBER(${a}${R}),ISNUMBER(${b}${R}),${a}${R}>0),(${a}${R}-${b}${R})/${a}${R},"")`;
+      let hh=null;if(m.hora){const h=m.hora.split(':').map(Number);hh=(h[0]*60+h[1])/1440}
+      nm('A',m.fecha?dser(m.fecha):null);nm('B',hh);tx('C',m.packing);nm('D',m.n);tx('E',m.variedad);tx('F',m.turno);tx('G',m.fundo);
+      if(m.lote!==''&&m.lote!=null&&!isNaN(m.lote))nm('H',m.lote);else tx('H',m.lote);
+      for(let k=0;k<7;k++)nm(CL[8+k],num(rc.w[k]));
+      fx('P',`IF(Q${R}="","",Q${R}/O${R})`);fx('Q',`IF(R${R}="","",R${R}/2)`);fx('R',`IF(AND(ISNUMBER(O${R}),ISNUMBER(S${R})),O${R}-S${R},"")`);
+      nm('S',num(rc.w[7]));nm('T',num(rc.w[8]));
+      [['I','J'],['J','K'],['K','L'],['L','M'],['M','N'],['N','O'],['O','S'],['S','T']].forEach(([a,b],i)=>fx(CL[20+i],P(a,b)));
+      fx('AC',`IF(COUNT(U${R}:AB${R})=0,"",SUM(U${R}:AB${R}))`);tx('AD',o.first?m.obs:'');tx('AE',rc.r);tx('AF','m'+m.n+'_'+rc.r);
+      fx('AG',`IF(E${R}="","",IF(COUNTIF(E$2:E${R},E${R})=1,MAX(AG$1:AG${R-1})+1,""))`);
+      out+='<row r="'+R+'" '+(o.first?TPL_S.ry:TPL_S.rp)+'>'+c.join('')+'</row>'});
+    sx=sx.replace(/(<row r="1"[^>]*>[\s\S]*?<\/row>)[\s\S]*?<\/sheetData>/,(x,h)=>h+out+'</sheetData>').replace(/<dimension ref="[^"]*"\/>/,'<dimension ref="A1:AG'+(rows.length+1)+'"/>');
+    z.file(path,sx);
+    let wb=await z.file('xl/workbook.xml').async('string');if(!/fullCalcOnLoad/.test(wb))wb=wb.replace(/<calcPr/,'<calcPr fullCalcOnLoad="1"');z.file('xl/workbook.xml',wb);
+    const blob=await z.generateAsync({type:'blob',mimeType:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',compression:'DEFLATE'});
+    const d=new Date(),name='DESHIDRATACION_2026-2027_'+String(d.getDate()).padStart(2,'0')+'-'+String(d.getMonth()+1).padStart(2,'0')+'.xlsx';
+    if(await shareFile(blob,name)!==false)toast('Excel completo listo: '+rows.length+' filas')}catch(e){toast('No se pudo crear el Excel completo. Abre la app una vez con internet.')}}
+$('bExpFull').onclick=exportarCompleto;
+
 $('bDone').onclick=()=>{LOG=[];NEWM={};saveLog();LS.set('ccp_exported',false);toast('Listo: el próximo Excel trae solo lo nuevo');renderExp();setSync()};
 const norm=t=>String(t||'').toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/\s+/g,' ').trim();
 async function importar(f){if(!window.JSZip){toast('Falta el lector de Excel: abre la app una vez con señal');return}
@@ -887,12 +891,12 @@ async function importar(f){if(!window.JSZip){toast('Falta el lector de Excel: ab
         fr.w.forEach((v,k)=>{if(v==null)return;const old=num(rc.w[k]);if(old===v)return;
           rc.w[k]=v;nW++;if(!fromMaster&&!NEWM[id])LOG.push({id,r:fr.r,k,v,t:now})})})}
     if(API){for(const id in NM){if(!fromMaster||NEWM[id]||LOG.some(x=>x.id===id))Q[id]=true}if(fromMaster)Object.keys(NM).forEach(id=>Q[id]=true)}
-    saveLog();saveLocal();if(API)pushAll(true);
+    saveLog();saveLocal();setSync();
     toast(fromMaster?('Tu Excel: '+cnt+' muestras · '+nNew+' nuevas aquí · '+nW+' pesos al día'):('Del celular: '+nNew+' muestras nuevas · '+nW+' pesos cargados'));renderAll();setSync()}catch(e){toast('No pude leer ese archivo. Debe ser .xlsx')}}
 $('fImp').addEventListener('change',e=>{const f=e.target.files[0];if(f)importar(f);e.target.value=''});
 
 /* editar muestra */
-function openEdit(){const m=M[curM];if(!m)return;commitInputs();editId=curM;fillLists();
+function openEdit(){const m=M[curM];if(!m)return;const ae=document.activeElement;if(ae&&ae.blur)ae.blur();editId=curM;fillLists();
   $('nFecha').value=m.fecha||'';$('nHora').value=m.hora||'';$('nN').value=m.n;$('nPack').value=m.packing||'';$('nVar').value=m.variedad||'';$('nTurno').value=m.turno||'DIURNO';$('nFundo').value=m.fundo||'';$('nLote').value=m.lote||'';$('nObs').value=m.obs||'';
   show('nueva')}
 function renderEditRac(){const box=$('eRac');box.textContent='';const m=editId&&M[editId];$('eRacT').hidden=box.hidden=!m;$('nRbox').hidden=!!m;$('nNote').hidden=!!m;if(!m)return;
@@ -907,11 +911,11 @@ function saveEdit(){const m=M[editId];if(!m){editId=null;return}const n=parseInt
   Object.assign(m,{n,fecha:$('nFecha').value,hora:$('nHora').value,packing:$('nPack').value,variedad:v,turno:$('nTurno').value,fundo:$('nFundo').value.trim().toUpperCase(),lote:$('nLote').value.trim(),obs:$('nObs').value.trim(),editado:new Date().toISOString()});
   m.racimos.forEach((r,i)=>{const e=$('er_'+i);if(e&&e.value.trim()&&e.value.trim()!==r.r){r.r=e.value.trim().toUpperCase()}});
   if(!NEWM[id])LOG.push({id,r:'',k:-1,v:null,t:Date.now()});
-  saveLog();if(API)Q[id]=true;saveLocal();curM=id;LS.set('ccp_curM',id);editId=null;['nFecha','nN','nLote','nObs'].forEach(x=>$(x).value='');toast('Muestra #'+n+' actualizada');show('pesar');pushAll()}
+  saveLog();if(API)Q[id]=true;saveLocal();curM=id;LS.set('ccp_curM',id);editId=null;['nFecha','nN','nLote','nObs'].forEach(x=>$(x).value='');toast('Muestra #'+n+' actualizada');show('pesar');setSync()}
 $('bEdit').onclick=openEdit;
 $('bGuardar').onclick=()=>{if(view==='pesar')savePesar();else if(view==='nueva')saveNueva()};
 function renderAll(){if(view==='pesar')renderPesar();else if(view==='nueva'){fillLists();prepNueva();renderEditRac()}else if(view==='pend')renderPend();else if(view==='comp')compRender($('v-comp'),M,{clickable:true,onOpen:id=>{curM=id;LS.set('ccp_curM',id);curE=null;show('pesar')}});else renderExp()}
-renderAll();setSync();pushAll();
+renderAll();setSync();if(API&&navigator.onLine&&!Object.keys(Q).length)pushAll(true); // al abrir solo baja lo nuevo si no hay nada pendiente
 </script>
 
 </body></html>
