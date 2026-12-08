@@ -168,6 +168,10 @@ body{padding-bottom:calc(200px + env(safe-area-inset-bottom,0px))}
 .pit2 .s.r{color:var(--up)}.pit2 .s.y{color:var(--warn)}
 .pq-h .note{margin:2px 2px 6px}
 @media (max-width:560px){.pgrid{grid-template-columns:1fr 1fr}.pbx.up{grid-column:1/-1}}
+.gbolsa{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 14px;border-bottom:1px solid var(--line)}
+.gbolsa label{font-weight:700;font-size:13px}.gbolsa label small{display:block;font-weight:500;font-size:11px;color:var(--muted)}
+.gbin{display:flex;align-items:center;gap:6px}.gbin input{width:72px;text-align:center;font-size:16px;font-weight:700;padding:8px}.gbin span{color:var(--muted);font-weight:700}
+.gt th.hasb::after{content:"− bolsa";display:block;font-size:9px;color:var(--warn);font-weight:700}
 /* Comparativo: colores de etapas (secuencia campo → frío) y campañas (como tu Excel: gris, naranja, azul) */
 :root{--heat:#e0453a;--s0:#9cc5a1;--s1:#5fae7b;--s2:#2f8a6a;--s3:#2c6e8f;--s4:#3b4f9a;--s5:#8a5fb0;--c24:#a3a9a6;--c25:#ec8a2f;--c26:#1f5b99}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--s0:#a8d5ad;--s1:#6cc08b;--s2:#3fa682;--s3:#4a9cc4;--s4:#6f84d6;--s5:#b48ae0;--c24:#8b918e;--c25:#f39a48;--c26:#5aa2ea}}
@@ -329,6 +333,7 @@ body{padding-bottom:calc(200px + env(safe-area-inset-bottom,0px))}
     </div>
     <div class="card" id="gCard" hidden>
       <div class="gtop"><label for="gR">N° racimo</label><input id="gR" inputmode="numeric" autocomplete="off" placeholder="Ej. 8"><button type="button" class="qbtn" id="gGo">Ir</button></div>
+      <div class="gbolsa"><label for="gBolsa">Peso de bolsa <small>solo en la app · se resta desde Prefrío</small></label><div class="gbin"><input id="gBolsa" inputmode="decimal" autocomplete="off" placeholder="0"><span>g</span></div></div>
       <div class="sumrow" id="gSum"></div>
       <div class="gwrap"><table class="gt" id="gT"></table></div>
       <div class="legend"><span><i class="lg up"></i>sube (debería bajar)</span><span><i class="lg hi"></i>baja más de 5%</span><span>Enter = siguiente casilla</span></div>
@@ -759,6 +764,7 @@ function show(v){view=v;document.body.dataset.v=v;['pesar','nueva','pend','comp'
   if(v!=='nueva')editId=null;$('bgTxt').textContent=v==='nueva'?(editId?'Guardar cambios':'Crear muestra'):'Guardar';
   $('bGuardar').hidden=v==='pend'||v==='exp'||v==='comp';$('bNueva').hidden=v==='nueva';document.querySelector('.bar').hidden=v==='comp';renderAll();window.scrollTo(0,0)}
 ['pesar','nueva','pend','comp','exp'].forEach(x=>$('t-'+x).onclick=()=>show(x));
+$('gBolsa').addEventListener('change',()=>{const m=M[curM];if(!m)return;const v=num($('gBolsa').value.replace(',','.'));if(v!=null&&v>0)BOL['m'+m.n]=v;else delete BOL['m'+m.n];LS.set('ccp_bolsa',BOL);toast(bolsaDe(m)?'Bolsa de '+String(bolsaDe(m)).replace('.',',')+' g: se resta al escribir Prefrío, Día 20, 40 y 60':'Sin bolsa');renderPesar()});
 function stepM(d){const L=sorted().map(e=>e[0]);if(!L.length)return;let i=L.indexOf(curM);i=i<0?0:Math.min(L.length-1,Math.max(0,i+d));curM=L[i];LS.set('ccp_curM',curM);curE=null;renderPesar()}
 $('mPrev').onclick=()=>stepM(1);$('mNext').onclick=()=>stepM(-1);
 $('bNueva').onclick=()=>show('nueva');
@@ -775,11 +781,11 @@ function renderPesar(){fillSel();const m=M[curM];$('gCard').hidden=!m;$('gEmpty'
   const T=$('gT');T.textContent='';const CK=stageDone(m,8)?-1:nextStage(m);
   const gr=document.createElement('tr');gr.className='mob grp';gr.innerHTML='<th></th><th colspan="5">PACKING</th><th colspan="4" class="fr">FRÍO</th>';T.appendChild(gr);
   const hr=document.createElement('tr');const h0=document.createElement('th');h0.textContent='Rac.';hr.appendChild(h0);
-  GH.forEach((n,k)=>{const th=document.createElement('th');th.className=(k===CK?'cur':'')+(k===5?' sep':'');const f=document.createElement('span');f.className='full';f.textContent=n;const sh=document.createElement('span');sh.className='short';sh.textContent=['Cam','Rec','Gas','Aire','CMP','Pref','D20','D40','D60'][k];th.append(f,sh);if(DUEALL[k]&&m.fecha){const sm=document.createElement('small');sm.textContent=fmtD(addDays(m.fecha,DUEALL[k])).slice(0,5);th.appendChild(document.createElement('br'));th.appendChild(sm)}hr.appendChild(th)});T.appendChild(hr);
+  GH.forEach((n,k)=>{const th=document.createElement('th');th.className=(k===CK?'cur':'')+(k===5?' sep':'');const f=document.createElement('span');f.className='full';f.textContent=n;const sh=document.createElement('span');sh.className='short';sh.textContent=['Cam','Rec','Gas','Aire','CMP','Pref','D20','D40','D60'][k];th.append(f,sh);if(k>=5&&bolsaDe(m)){th.classList.add('hasb')}if(DUEALL[k]&&m.fecha){const sm=document.createElement('small');sm.textContent=fmtD(addDays(m.fecha,DUEALL[k])).slice(0,5);th.appendChild(document.createElement('br'));th.appendChild(sm)}hr.appendChild(th)});T.appendChild(hr);
   m.racimos.forEach((r,i)=>{const tr=document.createElement('tr');tr.id='gr_'+i;const td0=document.createElement('td');td0.textContent=r.r;tr.appendChild(td0);
     for(let k=0;k<9;k++){const td=document.createElement('td');const inp=document.createElement('input');inp.id='g_'+i+'_'+k;inp.inputMode='decimal';inp.autocomplete='off';inp.enterKeyHint='next';
       const v=num(r.w[k]);inp.value=v==null?'':String(v).replace('.',',');td.className=cellFlag(r.w,k);if(k===CK)td.classList.add('cur');if(k===5)td.classList.add('sep');
-      inp.addEventListener('input',()=>{editing=true;const w=r.w.slice();w[k]=num(inp.value.replace(',','.'));for(let kk=0;kk<9;kk++){const c=$('g_'+i+'_'+kk);if(c)c.parentNode.className=cellFlag(kk===k?w:Object.assign(w,{}),kk)}});
+      inp.dataset.net=inp.value;inp.addEventListener('input',()=>{delete inp.dataset.net;editing=true;const w=r.w.slice();w[k]=num(inp.value.replace(',','.'));for(let kk=0;kk<9;kk++){const c=$('g_'+i+'_'+kk);if(c)c.parentNode.className=cellFlag(kk===k?w:Object.assign(w,{}),kk)}});
       inp.addEventListener('change',()=>commitCell(i,k,inp));
       inp.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();commitCell(i,k,inp);focusNext(i,k)}});
       td.appendChild(inp);tr.appendChild(td)}
@@ -792,14 +798,17 @@ function renderPesar(){fillSel();const m=M[curM];$('gCard').hidden=!m;$('gEmpty'
       if(done&&prev!=null&&prev>0){const d=(prev-mean)/prev*100;tp.textContent=d.toFixed(1).replace('.',',')+'%';if(d<0)tp.classList.add('neg')}
       if(done)prev=mean;else prev=null;av.appendChild(ta);pc.appendChild(tp)}
     T.append(av,pc)}
+  {const gb=$('gBolsa');if(document.activeElement!==gb)gb.value=bolsaDe(m)?String(bolsaDe(m)).replace('.',','):''}
   gSummary();setSync();
   if(curE!=null){const k=curE;curE=null;let i=m.racimos.findIndex(r=>num(r.w[k])==null);if(i<0)i=0;
     T.querySelectorAll('tr').forEach(tr=>{const c=tr.children[k+1];if(c)c.classList.add('gcol')});
     const inp=$('g_'+i+'_'+k);if(inp){inp.parentNode.classList.add('gtgt');setTimeout(()=>{inp.scrollIntoView({block:'center',inline:'center',behavior:'smooth'});inp.focus({preventScroll:true})},80);
       toast('Llenando '+ST[k]+' desde '+m.racimos[i].r);setTimeout(()=>T.querySelectorAll('.gcol,.gtgt').forEach(e=>e.classList.remove('gcol','gtgt')),6000)}}}
-function commitCell(i,k,inp){const m=M[curM];if(!m||!m.racimos[i])return;const v=num(inp.value.replace(',','.'));const old=num(m.racimos[i].w[k]);
+let BOL=LS.get('ccp_bolsa',{});const bolsaDe=m=>{const b=m?num(BOL['m'+m.n]):null;return b!=null&&b>0?b:0};
+function commitCell(i,k,inp){const m=M[curM];if(!m||!m.racimos[i])return;let v=num(inp.value.replace(',','.'));const old=num(m.racimos[i].w[k]);
+  const bo=k>=5&&inp.dataset.net!==inp.value?bolsaDe(m):0;if(v!=null&&bo){v=Math.round((v-bo)*100)/100;inp.value=String(v).replace('.',',');inp.dataset.net=inp.value;toast(ST[k]+' '+m.racimos[i].r+': '+String(v+bo).replace('.',',')+' − '+String(bo).replace('.',',')+' bolsa = '+String(v).replace('.',','))}
   if(old===v||(old==null&&v==null)){editing=false;return}m.racimos[i].w[k]=v;LOG.push({id:curM,r:m.racimos[i].r,k,v,t:Date.now()});saveLog();m.editado=new Date().toISOString();if(API)Q[curM]=true;saveLocal();editing=false;
-  for(let kk=0;kk<9;kk++){const c=$('g_'+i+'_'+kk);if(c)c.parentNode.className=cellFlag(m.racimos[i].w,kk)}gSummary();setSync()}
+  for(let kk=0;kk<9;kk++){const c=$('g_'+i+'_'+kk);if(c){const td=c.parentNode,keep=[...td.classList].filter(x=>x==='cur'||x==='sep');td.className=[cellFlag(m.racimos[i].w,kk),...keep].filter(Boolean).join(' ')}}gSummary();setSync()}
 function focusNext(i,k){const m=M[curM];let nk=k+1,ni=i;if(nk>8){ni=i+1;nk=m.racimos[ni]?m.racimos[ni].w.findIndex(v=>num(v)==null):0;if(nk<0)nk=0}const c=$('g_'+ni+'_'+nk);if(c){c.focus();c.select&&c.select()}else{const g=$('gR');g.value='';g.focus()}}
 function gSummary(){const m=M[curM];if(!m)return;const a=analyze(m);const S=$('gSum');S.textContent='';const add=(t,n,cls)=>{const sp=document.createElement('span');sp.className='pill '+cls;sp.textContent=n+' '+t;S.appendChild(sp)};
   if(a.up)add(a.up===1?'peso sube':'pesos suben',a.up,'late');if(a.hi)add(a.hi===1?'baja más de 5%':'bajan más de 5%',a.hi,'soon');if(a.miss)add(a.miss===1?'peso falta':'pesos faltan',a.miss,'wait');
@@ -943,7 +952,7 @@ async function exportarCompleto(){if(!window.JSZip){toast('Falta el generador de
       fx('AG',`IF(E${R}="","",IF(COUNTIF(E$2:E${R},E${R})=1,MAX(AG$1:AG${R-1})+1,""))`);
       const hf=t=>{if(!t)return null;const h=String(t).split(':').map(Number);return (h[0]*60+h[1])/1440};const sb=S['B']?' s="'+S['B']+'"':'';
       [['AH',m.salida],['AI',m.llegada]].forEach(([col,t])=>{const v=hf(t);c.push('<c r="'+col+R+'"'+sb+(v==null?'/>':'><v>'+v+'</v></c>'))});
-      {const tv=m.temp===''||m.temp==null||isNaN(m.temp)?null:Number(m.temp);const sd=S['I']?' s="'+S['I']+'"':'';c.push('<c r="AJ'+R+'"'+sd+(tv==null?'/>':'><v>'+tv+'</v></c>'))}
+      {const tv=m.temp===''||m.temp==null||isNaN(m.temp)?null:Number(m.temp);const sd=S['I']?' s="'+S['I']+'"':'';c.push('<c r="AJ'+R+'"'+sd+(tv==null?'/>':'><v>'+tv+'</v></c>'));}
       out+='<row r="'+R+'" '+(o.first?TPL_S.ry:TPL_S.rp)+'>'+c.join('')+'</row>'});
     sx=sx.replace(/(<row r="1"[^>]*>[\s\S]*?<\/row>)[\s\S]*?<\/sheetData>/,(x,h)=>{{const hs=(h.match(/<c r="AF1"[^>]*?(s="\d+")/)||[])[1]||'';h=h.replace(/<c r="A[HIJ]1"[^>]*?(\/>|>[\s\S]*?<\/c>)/g,'').replace(/<\/row>$/,'<c r="AH1" '+hs+' t="inlineStr"><is><t>HORA DE SALIDA</t></is></c><c r="AI1" '+hs+' t="inlineStr"><is><t>HORA DE LLEGADA</t></is></c><c r="AJ1" '+hs+' t="inlineStr"><is><t>TEMPERATURA DE BAYA</t></is></c></row>')}return h+out+'</sheetData>'}).replace(/<dimension ref="[^"]*"\/>/,'<dimension ref="A1:AJ'+(rows.length+1)+'"/>');
     z.file(path,sx);
