@@ -154,6 +154,20 @@ body{padding-bottom:calc(200px + env(safe-area-inset-bottom,0px))}
 .grid2>*{min-width:0}.grid2 input,.grid2 select{width:100%;min-width:0;max-width:100%}#bNueva{display:none!important}.bar .in{grid-template-columns:1fr}body[data-v=pesar] .bar,body:not([data-v]) .bar,body[data-v=comp] .bar{display:none}
 #bSubir{position:sticky;bottom:calc(64px + env(safe-area-inset-bottom,0px));z-index:5;background:var(--brand);color:var(--brand-ink);border:0;box-shadow:0 6px 18px #0009}
 }
+.pgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:6px 0 4px}
+.pbx{text-align:left;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 12px;cursor:pointer;color:var(--fg);font:inherit}
+.pbx .n{font-size:26px;font-weight:800;line-height:1;font-family:var(--f-d)}.pbx .t{font-size:13px;font-weight:700;margin-top:4px}.pbx .w{font-size:11px;color:var(--muted);margin-top:2px}
+.pbx.r{border-color:color-mix(in srgb,var(--up) 45%,transparent)}.pbx.r .n,.pbx.r .t{color:var(--up)}
+.pbx.y{border-color:color-mix(in srgb,var(--warn) 45%,transparent)}.pbx.y .n,.pbx.y .t{color:var(--warn)}
+.pbx.z{opacity:.5}.pbx.z .n{color:var(--brand)}
+.pbx.on{background:var(--warn-soft);border:2px solid var(--warn);opacity:1}.pbx.on .t{color:var(--fg)}
+.pbx.up{grid-column:span 3}
+.plt{display:flex;justify-content:space-between;align-items:center;margin:14px 2px 4px}.plt b{font-size:15px}.pcl{border:0;background:none;color:var(--muted);font:inherit;font-size:12.5px;cursor:pointer}
+.pit2{display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;text-align:left;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:11px 12px;margin-top:6px;color:var(--fg);font:inherit;cursor:pointer}
+.pit2 .a b{font-size:14.5px}.pit2 .a div{font-size:12px;color:var(--muted);margin-top:2px}.pit2 .s{font-size:12px;font-weight:700;text-align:right;white-space:nowrap}.pit2 .s i{display:block;font-style:normal;color:var(--brand);font-size:18px}
+.pit2 .s.r{color:var(--up)}.pit2 .s.y{color:var(--warn)}
+.pq-h .note{margin:2px 2px 6px}
+@media (max-width:560px){.pgrid{grid-template-columns:1fr 1fr}.pbx.up{grid-column:1/-1}}
 /* Comparativo: colores de etapas (secuencia campo → frío) y campañas (como tu Excel: gris, naranja, azul) */
 :root{--heat:#e0453a;--s0:#9cc5a1;--s1:#5fae7b;--s2:#2f8a6a;--s3:#2c6e8f;--s4:#3b4f9a;--s5:#8a5fb0;--c24:#a3a9a6;--c25:#ec8a2f;--c26:#1f5b99}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--s0:#a8d5ad;--s1:#6cc08b;--s2:#3fa682;--s3:#4a9cc4;--s4:#6f84d6;--s5:#b48ae0;--c24:#8b918e;--c25:#f39a48;--c26:#5aa2ea}}
@@ -334,6 +348,7 @@ body{padding-bottom:calc(200px + env(safe-area-inset-bottom,0px))}
         <div class="field"><label for="nPack">Packing</label><select id="nPack"></select></div>
       </div>
       <div class="grid2"><div class="field"><label for="nSal">Hora de salida</label><input type="time" id="nSal"></div><div class="field"><label for="nLle">Hora de llegada</label><input type="time" id="nLle"></div></div>
+      <div class="field"><label for="nTemp">Temperatura de baya (°C)</label><input id="nTemp" inputmode="decimal" placeholder="Ej. 24,5" autocomplete="off"></div>
       <div class="field"><label for="nVar">Variedad</label><input id="nVar" list="dlVar" autocomplete="off" placeholder="Escoger o escribir"><datalist id="dlVar"></datalist></div>
       <div class="grid2">
         <div class="field"><label for="nTurno">Turno</label><select id="nTurno"><option>DIURNO</option><option>NOCTURNO</option></select></div>
@@ -350,9 +365,9 @@ body{padding-bottom:calc(200px + env(safe-area-inset-bottom,0px))}
 
   <!-- PENDIENTES -->
   <section id="v-pend" hidden>
-    <div class="phd">Pendientes</div><p class="note" style="padding:0 2px;margin-top:2px">Toca una muestra y vas directo a la casilla que falta.</p>
-    <div class="pkpi" id="pendKpi"></div>
-    <div class="card"><div class="field"><label for="qP">Buscar N° de muestra</label><input id="qP" inputmode="numeric" placeholder="Todas" autocomplete="off"></div></div>
+    <div class="phd">¿Qué falta llenar?</div><p class="note" style="margin:2px 2px 0">Toca un cuadro para ver qué muestras faltan. <b style="color:var(--up)">Rojo</b> = atrasado · <b style="color:var(--warn)">amarillo</b> = toca hoy.</p>
+    <div id="pendKpi" hidden></div>
+    <div class="card psearch"><div class="field"><label for="qP">Buscar N° de muestra</label><input id="qP" inputmode="numeric" placeholder="Todas" autocomplete="off"></div></div>
     <div id="pendList"></div>
   </section>
 
@@ -755,7 +770,7 @@ function fillSel(){const s=$('selM'),list=sorted();s.textContent='';
 const GH=['Campo','Recep.','Gasif.','Aire','CMP','Prefrío','Día 20','Día 40','Día 60'];
 function cellFlag(w,k){const v=num(w[k]);if(v==null)return '';let pk=k-1;while(pk>=0&&num(w[pk])==null)pk--;const p=pk>=0?num(w[pk]):null;if(p==null||!(p>0))return '';if(v>p)return 'up';if((p-v)/p>0.05)return 'hi';return ''}
 function renderPesar(){fillSel();const m=M[curM];$('gCard').hidden=!m;$('gEmpty').hidden=!!m;$('bEdit').hidden=!m;
-  $('mInfo').textContent=m?[m.turno,m.fundo,m.lote?'Lote '+m.lote:'',m.racimos.length+' racimos',m.salida?'Salida '+m.salida:'',m.llegada?'Llegada '+m.llegada:'',m.obs].filter(Boolean).join(' · '):'';
+  $('mInfo').textContent=m?[m.turno,m.fundo,m.lote?'Lote '+m.lote:'',m.racimos.length+' racimos',m.salida?'Salida '+m.salida:'',m.llegada?'Llegada '+m.llegada:'',m.temp!==''&&m.temp!=null?'Baya '+String(m.temp).replace('.',',')+' °C':'',m.obs].filter(Boolean).join(' · '):'';
   if(!m){setSync();return}
   const T=$('gT');T.textContent='';const CK=stageDone(m,8)?-1:nextStage(m);
   const gr=document.createElement('tr');gr.className='mob grp';gr.innerHTML='<th></th><th colspan="5">PACKING</th><th colspan="4" class="fr">FRÍO</th>';T.appendChild(gr);
@@ -811,42 +826,42 @@ function fillLists(){const pk=$('nPack');if(!pk.options.length)PACKS.forEach(p=>
 function saveNueva(){if(editId)return saveEdit();const n=parseInt($('nN').value),nr=Math.min(40,Math.max(0,parseInt($('nR').value)||0));const v=$('nVar').value.trim().toUpperCase();
   if(!n){toast('Falta el N° de muestra');return}if(!v){toast('Falta la variedad');return}if(!$('nFecha').value){toast('Falta la fecha');return}
   const id='m'+n;if(M[id]){toast('Ya existe la muestra #'+n);return}
-  M[id]={n,fecha:$('nFecha').value,hora:$('nHora').value,salida:$('nSal').value,llegada:$('nLle').value,packing:$('nPack').value,variedad:v,turno:$('nTurno').value,fundo:$('nFundo').value.trim().toUpperCase(),lote:$('nLote').value.trim(),obs:$('nObs').value.trim(),
+  M[id]={n,fecha:$('nFecha').value,hora:$('nHora').value,salida:$('nSal').value,llegada:$('nLle').value,temp:(v=>v===''?'':Number(v))(($('nTemp').value||'').trim().replace(',','.')),packing:$('nPack').value,variedad:v,turno:$('nTurno').value,fundo:$('nFundo').value.trim().toUpperCase(),lote:$('nLote').value.trim(),obs:$('nObs').value.trim(),
     racimos:Array.from({length:nr},(_,i)=>({r:'R'+(i+1),w:Array(9).fill(null)})),creado:new Date().toISOString()};QLOG=[];
-  NEWM[id]=true;saveLog();if(API)Q[id]=true;saveLocal();curM=id;LS.set('ccp_curM',id);curE=0;['nFecha','nN','nLote','nObs','nSal','nLle'].forEach(x=>$(x).value='');toast('Muestra #'+n+' creada');show('pesar');setSync()}
+  NEWM[id]=true;saveLog();if(API)Q[id]=true;saveLocal();curM=id;LS.set('ccp_curM',id);curE=0;['nFecha','nN','nLote','nObs','nSal','nLle','nTemp'].forEach(x=>$(x).value='');toast('Muestra #'+n+' creada');show('pesar');setSync()}
 
 /* pendientes */
 const STB=['Campo','Recep','Gasif','Aire','CMP','Pref','D20','D40','D60'];
-function renderPend(){const L=$('pendList');L.textContent='';const t=today(),manana=addDays(t,1);
-  const qp=($('qP').value||'').replace(/\D/g,'');const G={r:[],y:[],g:[]};
+function renderPend(){const L=$('pendList');L.textContent='';$('pendKpi').textContent='';const t=today(),manana=addDays(t,1);
+  const qp=($('qP').value||'').replace(/\D/g,'');let sel=LS.get('ccp_pendsel',null);
   const el=(tag,cls,txt)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(txt!=null)e.textContent=txt;return e};
   const ir=(id,k)=>{curM=id;LS.set('ccp_curM',id);curE=k;show('pesar')};
+  const B=Array.from({length:9},()=>({late:[],hoy:[],next:null})),UP=[],FUT=[];
   sorted().forEach(([id,m])=>{if(!m.fecha)return;if(qp&&String(m.n)!==qp)return;const an=analyze(m);
-    const due=k=>addDays(m.fecha,DUEALL[k]);const venc=[];for(let k=0;k<9;k++)if(!stageDone(m,k)&&due(k)<=t)venc.push(k);
-    const completa=stageDone(m,8);if(completa&&!an.up&&!venc.length)return;
-    const late=venc.filter(k=>due(k)<t);const g=late.length?'r':venc.length?'y':'g';
-    const nk=completa?8:nextStage(m);
-    G[g].push({id,m,an,venc,late,nk,d:venc.length?due(venc[0]):due(nk),completa})});
-  const tot=G.r.length+G.y.length+G.g.length;
-  const kp=$('pendKpi');kp.textContent='';[['r','Atrasadas'],['y','Para hoy'],['g','Al día']].forEach(([c,n])=>{const k=el('div','k '+c);k.append(el('b',null,G[c].length),el('span',null,n));kp.appendChild(k)});
-  if(!tot){L.appendChild(el('div','empty',qp?(M['m'+qp]?'La #'+qp+' está completa y sin alertas.':'No hay muestra #'+qp+'.'):'No hay etapas pendientes.'));return}
-  [['r','ATRASADAS'],['y','PARA HOY'],['g','AL DÍA']].forEach(([c,title])=>{const arr=G[c];if(!arr.length)return;
-    arr.sort((a,b)=>(b.an.up?1:0)-(a.an.up?1:0)||a.d.localeCompare(b.d)||a.m.n-b.m.n);
-    L.appendChild(el('div','psec '+c,title));
-    arr.forEach(x=>{const m=x.m,b=el('div','pc '+c);b.tabIndex=0;b.setAttribute('role','button');
-      const top=el('div','ptop');const nm=el('span','pt','#'+m.n+' '+(m.variedad||''));nm.appendChild(el('span','pd',' · '+fmtD(m.fecha).slice(0,5)+(c==='g'?'':' · '+m.racimos.length+' racimos')));
-      let w;if(c==='r')w='desde '+fmtD(x.late.map(k=>addDays(m.fecha,DUEALL[k])).sort()[0]).slice(0,5);else if(c==='y')w='hoy';
-      else if(x.completa)w='Completa';else{const d=addDays(m.fecha,DUEALL[x.nk]);w=STC[x.nk]+(d===manana?' mañana ':' el ')+fmtD(d).slice(0,5)}
-      top.append(nm,el('span','pw '+c,w));b.appendChild(top);
-      if(c!=='g'){const st=el('div','psteps');for(let k=0;k<9;k++){const cls=stageDone(m,k)?'ok':x.venc.includes(k)?(x.late.includes(k)?'miss':'hoy'):'';st.appendChild(el('span','ps '+cls,STB[k]))}b.appendChild(st);
-        const a=el('div','pact');const tx=el('span');tx.appendChild(document.createTextNode('Falta '));
-        x.venc.forEach((k,j)=>{if(j)tx.appendChild(document.createTextNode(', '));tx.appendChild(el('b',null,STC[k]));const f=m.racimos.filter(r=>num(r.w[k])==null).length;if(f<m.racimos.length)tx.appendChild(document.createTextNode(' ('+f+(f>1?' racimos)':' racimo)')))});
-        a.append(tx,el('span','pgo '+c,'Llenar ›'));b.appendChild(a)}
-      if(x.an.up){const by={};x.an.cells.forEach((row,i)=>row.forEach((cc,k)=>{if(cc.c==='up')(by[k]=by[k]||[]).push(m.racimos[i].r)}));
-        b.appendChild(el('div','pwarn','▲ '+x.an.up+(x.an.up>1?' pesos subieron en ':' peso subió en ')+Object.keys(by).map(k=>STC[k]+' ('+by[k].join(', ')+')').join(' · ')+' · revisar'))}
-      if(Q[x.id])b.appendChild(el('div','pq','por subir'));
-      const k0=x.venc.length?x.venc[0]:x.nk;b.onclick=()=>ir(x.id,k0);b.onkeydown=e=>{if(e.key==='Enter')ir(x.id,k0)};L.appendChild(b)})});
-  L.appendChild(el('div','pfoot','Barra: verde lleno · rojo atrasado · amarillo toca hoy · gris aún no toca'))}
+    for(let k=0;k<9;k++){if(stageDone(m,k))continue;const d=addDays(m.fecha,DUEALL[k]);const f=m.racimos.filter(r=>num(r.w[k])==null).length;
+      const it={id,m,k,d,f};if(d<t)B[k].late.push(it);else if(d===t)B[k].hoy.push(it);else{if(!B[k].next||d<B[k].next)B[k].next=d;FUT.push(it)}}
+    if(an.up){const by={};an.cells.forEach((row,i)=>row.forEach((cc,k)=>{if(cc.c==='up')(by[k]=by[k]||[]).push(m.racimos[i].r)}));UP.push({id,m,an,by,k:+Object.keys(by)[0]})}});
+  const G=el('div','pgrid');
+  const box=(key,n,title,sub,cls)=>{const b=el('button','pbx '+cls+(String(sel)===String(key)?' on':''));b.type='button';b.append(el('div','n',n),el('div','t',title),el('div','w',sub));
+    b.onclick=()=>{sel=String(sel)===String(key)?null:key;LS.set('ccp_pendsel',sel);renderPend();if(sel!==null){const h=document.querySelector('#pendList .plt');if(h&&window.innerWidth<=560)h.scrollIntoView({behavior:'smooth',block:'start'})}};G.appendChild(b)};
+  for(let k=0;k<9;k++){const x=B[k],n=x.late.length+x.hoy.length;let cls,sub;
+    if(x.late.length){cls='r';sub=x.hoy.length?x.late.length+' atrasada'+(x.late.length>1?'s':'')+' · '+x.hoy.length+' hoy':'atrasado'}
+    else if(x.hoy.length){cls='y';sub='hoy'}else{cls='z';sub=x.next?'próxima '+(x.next===manana?'mañana':fmtD(x.next).slice(0,5)):'al día'}
+    box(k,n,ST[k],sub,cls)}
+  box('up',(UP.length?'▲ ':'')+UP.length,'Pesos que suben',UP.length?'en '+UP.length+' muestra'+(UP.length>1?'s':'')+' · revisar':'ninguno',UP.length?'r up':'z up');
+  L.appendChild(G);
+  const row=(title,sub,right,rcls,fn)=>{const r=el('button','pit2');r.type='button';const a=el('div','a');a.append(el('b',null,title),el('div',null,sub));const s2=el('div','s '+(rcls||''));s2.append(document.createTextNode(right),el('i',null,'›'));r.append(a,s2);r.onclick=fn;return r};
+  const lt=(a,b)=>{const d=el('div','plt');d.append(el('b',null,a));if(b){const x=el('button','pcl',b);x.type='button';x.onclick=()=>{sel=null;LS.set('ccp_pendsel',null);renderPend()};d.appendChild(x)}return d};
+  const nm=m=>'#'+m.n+' '+(m.variedad||'');
+  if(sel==='up'){L.appendChild(lt('Pesos que suben · '+UP.length,'✕ cerrar'));if(!UP.length)L.appendChild(el('div','empty','Ningún peso sube.'));
+    UP.forEach(u=>L.appendChild(row(nm(u.m),'▲ '+Object.keys(u.by).map(k=>STC[k]+' ('+u.by[k].join(', ')+')').join(' · '),'revisar','r',()=>ir(u.id,u.k))))}
+  else if(sel!==null&&sel!==undefined&&B[sel]){const k=+sel,x=B[k],arr=[...x.late.sort((a,b)=>a.d.localeCompare(b.d)),...x.hoy];
+    L.appendChild(lt('Falta '+ST[k]+' · '+arr.length+' muestra'+(arr.length===1?'':'s'),'✕ cerrar'));
+    if(!arr.length)L.appendChild(el('div','empty',x.next?'Nada pendiente. La próxima toca el '+fmtD(x.next).slice(0,5)+'.':'Nada pendiente.'));
+    arr.forEach(it=>L.appendChild(row(nm(it.m),fmtD(it.m.fecha).slice(0,5)+' · faltan '+it.f+' de '+it.m.racimos.length+' racimos',it.d<t?'desde '+fmtD(it.d).slice(0,5):'hoy',it.d<t?'r':'y',()=>ir(it.id,k))))}
+  else{L.appendChild(lt('Próximas',null));const nx=FUT.sort((a,b)=>a.d.localeCompare(b.d)||a.m.n-b.m.n);const seen={};const top=[];nx.forEach(it=>{if(!seen[it.id]&&top.length<6){seen[it.id]=1;top.push(it)}});
+    if(!top.length)L.appendChild(el('div','empty','No hay nada próximo.'));
+    top.forEach(it=>L.appendChild(row(nm(it.m),ST[it.k],it.d===manana?'mañana':fmtD(it.d).slice(0,5),'',()=>ir(it.id,it.k))))}}
 
 /* ajustes */
 function renderExp(){const ms=Object.values(M),p=pendCount(),le=LS.get('ccp_lastexp','');$('eInfo').textContent=ms.length+' muestras en este equipo · '+(p?p+' con datos nuevos sin pasar a tu Excel':'nada nuevo por pasar')+(le?' · último Excel '+new Date(le).toLocaleString('es-PE',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}):'');$('doneBox').hidden=!LS.get('ccp_exported',false)||!p;
@@ -856,13 +871,13 @@ function renderExp(){const ms=Object.values(M),p=pendCount(),le=LS.get('ccp_last
     const dots=document.createElement('div');dots.className='dots';for(let k=0;k<9;k++){const i=document.createElement('i');if(stageDone(m,k))i.className='on';dots.appendChild(i)}l.appendChild(dots);
     b.appendChild(l);b.onclick=()=>{curM=id;LS.set('ccp_curM',id);curE=null;show('pesar')};L.appendChild(b)})}
 /* ---------- Excel: exportar e importar (sin internet) ---------- */
-const XH=['FECHA','HORA DE COSECHA','PACKING','N° MUESTRA','VARIEDAD','TURNO','FUNDO','LOTE','CAMPO','RECEPCION','DESPUES DE GASIFICADO','DESPUES DE AIRE FORAZADO','4TA HORA CMP','DESPUES DE PREFRIO','DIA 20','DIA 30','DIA 21','DIA 302','DIA 40','DIA 60','% CAMPO A PACKING','% GASIFICADO','% AIRE FORZADO','% CMP 4h','% PREFRIO','%DIA 20','%DIA 40','%DIA 60','TOTAL','','NUMERO DE RACIMO','','','HORA DE SALIDA','HORA DE LLEGADA'];
+const XH=['FECHA','HORA DE COSECHA','PACKING','N° MUESTRA','VARIEDAD','TURNO','FUNDO','LOTE','CAMPO','RECEPCION','DESPUES DE GASIFICADO','DESPUES DE AIRE FORAZADO','4TA HORA CMP','DESPUES DE PREFRIO','DIA 20','DIA 30','DIA 21','DIA 302','DIA 40','DIA 60','% CAMPO A PACKING','% GASIFICADO','% AIRE FORZADO','% CMP 4h','% PREFRIO','%DIA 20','%DIA 40','%DIA 60','TOTAL','','NUMERO DE RACIMO','','','HORA DE SALIDA','HORA DE LLEGADA','TEMPERATURA DE BAYA'];
 const WC=[8,9,10,11,12,13,14,18,19]; // columnas (0=A) de los 9 pesos
 const xesc=t=>String(t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
 const cn=i=>{let s='';i++;while(i){const r=(i-1)%26;s=String.fromCharCode(65+r)+s;i=Math.floor((i-1)/26)}return s};
 const dser=s=>{const p=s.split('-').map(Number);return (Date.UTC(p[0],p[1]-1,p[2])/864e5)+25569};
 function sheetXml(rows){ // rows: [{m,rc,first}] ; estilos: 1 fecha, 2 hora, 3 %, 4 encabezado, 5-8 iguales en amarillo
-  let x='<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews><cols><col min="1" max="35" width="11" customWidth="1"/></cols><sheetData>';
+  let x='<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews><cols><col min="1" max="36" width="11" customWidth="1"/></cols><sheetData>';
   x+='<row r="1">'+XH.map((h,i)=>h?'<c r="'+cn(i)+'1" t="inlineStr" s="4"><is><t>'+xesc(h)+'</t></is></c>':'').join('')+'</row>';
   rows.forEach((o,j)=>{const R=j+2,m=o.m,rc=o.rc,y=o.first?1:0,c=[];const sty=st=>y?(st?st+5:5):(st||0);
     const num=(i,v,st)=>{if(v!=null&&v!==''&&!isNaN(v))c.push('<c r="'+cn(i)+R+'"'+(sty(st)?' s="'+sty(st)+'"':'')+'><v>'+Number(v)+'</v></c>')};
@@ -876,7 +891,7 @@ function sheetXml(rows){ // rows: [{m,rc,first}] ; estilos: 1 fecha, 2 hora, 3 %
     num(18,rc.w[7]);num(19,rc.w[8]);
     [['I','J'],['J','K'],['K','L'],['L','M'],['M','N'],['N','O'],['O','S'],['S','T']].forEach(([a,b],i)=>fx(20+i,P(a,b),3));
     fx(28,`IF(COUNT(U${R}:AB${R})=0,"",SUM(U${R}:AB${R}))`,3);str(30,rc.r);
-    [[33,m.salida],[34,m.llegada]].forEach(([i,t])=>{if(t){const h=t.split(':').map(Number);num(i,(h[0]*60+h[1])/1440,2)}});
+    [[33,m.salida],[34,m.llegada]].forEach(([i,t])=>{if(t){const h=t.split(':').map(Number);num(i,(h[0]*60+h[1])/1440,2)}});if(m.temp!==''&&m.temp!=null)num(35,m.temp);
     x+='<row r="'+R+'">'+c.join('')+'</row>'});
   return x+'</sheetData></worksheet>'}
 function logXml(){let x='<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><cols><col min="1" max="6" width="16" customWidth="1"/></cols><sheetData>';
@@ -928,8 +943,9 @@ async function exportarCompleto(){if(!window.JSZip){toast('Falta el generador de
       fx('AG',`IF(E${R}="","",IF(COUNTIF(E$2:E${R},E${R})=1,MAX(AG$1:AG${R-1})+1,""))`);
       const hf=t=>{if(!t)return null;const h=String(t).split(':').map(Number);return (h[0]*60+h[1])/1440};const sb=S['B']?' s="'+S['B']+'"':'';
       [['AH',m.salida],['AI',m.llegada]].forEach(([col,t])=>{const v=hf(t);c.push('<c r="'+col+R+'"'+sb+(v==null?'/>':'><v>'+v+'</v></c>'))});
+      {const tv=m.temp===''||m.temp==null||isNaN(m.temp)?null:Number(m.temp);const sd=S['I']?' s="'+S['I']+'"':'';c.push('<c r="AJ'+R+'"'+sd+(tv==null?'/>':'><v>'+tv+'</v></c>'))}
       out+='<row r="'+R+'" '+(o.first?TPL_S.ry:TPL_S.rp)+'>'+c.join('')+'</row>'});
-    sx=sx.replace(/(<row r="1"[^>]*>[\s\S]*?<\/row>)[\s\S]*?<\/sheetData>/,(x,h)=>{{const hs=(h.match(/<c r="AF1"[^>]*?(s="\d+")/)||[])[1]||'';h=h.replace(/<c r="A[HI]1"[^>]*?(\/>|>[\s\S]*?<\/c>)/g,'').replace(/<\/row>$/,'<c r="AH1" '+hs+' t="inlineStr"><is><t>HORA DE SALIDA</t></is></c><c r="AI1" '+hs+' t="inlineStr"><is><t>HORA DE LLEGADA</t></is></c></row>')}return h+out+'</sheetData>'}).replace(/<dimension ref="[^"]*"\/>/,'<dimension ref="A1:AI'+(rows.length+1)+'"/>');
+    sx=sx.replace(/(<row r="1"[^>]*>[\s\S]*?<\/row>)[\s\S]*?<\/sheetData>/,(x,h)=>{{const hs=(h.match(/<c r="AF1"[^>]*?(s="\d+")/)||[])[1]||'';h=h.replace(/<c r="A[HIJ]1"[^>]*?(\/>|>[\s\S]*?<\/c>)/g,'').replace(/<\/row>$/,'<c r="AH1" '+hs+' t="inlineStr"><is><t>HORA DE SALIDA</t></is></c><c r="AI1" '+hs+' t="inlineStr"><is><t>HORA DE LLEGADA</t></is></c><c r="AJ1" '+hs+' t="inlineStr"><is><t>TEMPERATURA DE BAYA</t></is></c></row>')}return h+out+'</sheetData>'}).replace(/<dimension ref="[^"]*"\/>/,'<dimension ref="A1:AJ'+(rows.length+1)+'"/>');
     z.file(path,sx);
     let wb=await z.file('xl/workbook.xml').async('string');if(!/fullCalcOnLoad/.test(wb))wb=wb.replace(/<calcPr/,'<calcPr fullCalcOnLoad="1"');z.file('xl/workbook.xml',wb);
     const blob=await z.generateAsync({type:'blob',mimeType:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',compression:'DEFLATE'});
@@ -953,18 +969,18 @@ async function importar(f){if(!window.JSZip){toast('Falta el lector de Excel: ab
     const hdr=rows['1']||{},col={};Object.entries(hdr).forEach(([k,v])=>{const n=norm(v);if(n&&!(n in col))col[n]=k});
     const need={fecha:'FECHA',hora:'HORA DE COSECHA',packing:'PACKING',n:'N° MUESTRA',variedad:'VARIEDAD',turno:'TURNO',fundo:'FUNDO',lote:'LOTE',r:'NUMERO DE RACIMO'};
     const WN=['CAMPO','RECEPCION','DESPUES DE GASIFICADO','DESPUES DE AIRE FORAZADO','4TA HORA CMP','DESPUES DE PREFRIO','DIA 20','DIA 40','DIA 60'];
-    const K={};for(const [k,h] of Object.entries(need)){K[k]=col[norm(h)]}K.sal=col['HORA DE SALIDA'];K.lle=col['HORA DE LLEGADA'];if(!K.n){toast('No encontré la columna N° MUESTRA en ese Excel');return}
+    const K={};for(const [k,h] of Object.entries(need)){K[k]=col[norm(h)]}K.sal=col['HORA DE SALIDA'];K.lle=col['HORA DE LLEGADA'];K.temp=col['TEMPERATURA DE BAYA'];if(!K.n){toast('No encontré la columna N° MUESTRA en ese Excel');return}
     const KW=WN.map(h=>col[norm(h)]);const iso=v=>{if(typeof v==='number'){const d=new Date(Math.round((v-25569)*864e5));return d.toISOString().slice(0,10)}const m=String(v||'').match(/(\d{1,2})\/(\d{1,2})\/(\d{4})/);return m?m[3]+'-'+m[2].padStart(2,'0')+'-'+m[1].padStart(2,'0'):''};
     const hm=v=>{if(typeof v==='number'){const t=Math.round((v%1)*1440);return String(Math.floor(t/60)).padStart(2,'0')+':'+String(t%60).padStart(2,'0')}return ''};
     const NM={};Object.keys(rows).map(Number).filter(r=>r>1).sort((a,b)=>a-b).forEach(r=>{const R=rows[r],n=R[K.n];if(n==null||n==='')return;const id='m'+n;
-      if(!NM[id])NM[id]={n:Number(n),fecha:iso(R[K.fecha]),hora:hm(R[K.hora]),packing:String(R[K.packing]||''),variedad:String(R[K.variedad]||''),turno:String(R[K.turno]||''),fundo:String(R[K.fundo]||''),lote:String(R[K.lote]??''),salida:K.sal?hm(R[K.sal]):'',llegada:K.lle?hm(R[K.lle]):'',obs:'',racimos:[]};
+      if(!NM[id])NM[id]={n:Number(n),fecha:iso(R[K.fecha]),hora:hm(R[K.hora]),packing:String(R[K.packing]||''),variedad:String(R[K.variedad]||''),turno:String(R[K.turno]||''),fundo:String(R[K.fundo]||''),lote:String(R[K.lote]??''),salida:K.sal?hm(R[K.sal]):'',llegada:K.lle?hm(R[K.lle]):'',temp:K.temp&&typeof R[K.temp]==='number'?R[K.temp]:'',obs:'',racimos:[]};
       NM[id].racimos.push({r:String(R[K.r]||('R'+(NM[id].racimos.length+1))),w:KW.map(k=>typeof R[k]==='number'?R[k]:null)})});
     const cnt=Object.keys(NM).length;if(!cnt){toast('Ese Excel no tiene muestras');return}
     // UNIR (nunca borra): muestras nuevas se agregan; pesos que vienen en el archivo se completan o actualizan
     let nNew=0,nW=0;const now=Date.now();
     for(const id in NM){const f=NM[id];
       if(!M[id]){M[id]=f;nNew++;if(!fromMaster)NEWM[id]=true;continue}
-      const m=M[id];['fecha','hora','salida','llegada','packing','variedad','turno','fundo','lote'].forEach(k=>{if((m[k]==null||m[k]==='')&&f[k])m[k]=f[k]});
+      const m=M[id];['fecha','hora','salida','llegada','temp','packing','variedad','turno','fundo','lote'].forEach(k=>{if((m[k]==null||m[k]==='')&&f[k])m[k]=f[k]});
       f.racimos.forEach(fr=>{let rc=m.racimos.find(x=>x.r===fr.r);if(!rc){rc={r:fr.r,w:Array(9).fill(null)};m.racimos.push(rc)}
         fr.w.forEach((v,k)=>{if(v==null)return;const old=num(rc.w[k]);if(old===v)return;
           rc.w[k]=v;nW++;if(!fromMaster&&!NEWM[id])LOG.push({id,r:fr.r,k,v,t:now})})})}
@@ -975,7 +991,7 @@ $('fImp').addEventListener('change',e=>{const f=e.target.files[0];if(f)importar(
 
 /* editar muestra */
 function openEdit(){const m=M[curM];if(!m)return;const ae=document.activeElement;if(ae&&ae.blur)ae.blur();editId=curM;fillLists();
-  $('nFecha').value=m.fecha||'';$('nHora').value=m.hora||'';$('nSal').value=m.salida||'';$('nLle').value=m.llegada||'';$('nN').value=m.n;$('nPack').value=m.packing||'';$('nVar').value=m.variedad||'';$('nTurno').value=m.turno||'DIURNO';$('nFundo').value=m.fundo||'';$('nLote').value=m.lote||'';$('nObs').value=m.obs||'';
+  $('nFecha').value=m.fecha||'';$('nHora').value=m.hora||'';$('nSal').value=m.salida||'';$('nLle').value=m.llegada||'';$('nTemp').value=m.temp==null||m.temp===''?'':String(m.temp).replace('.',',');$('nN').value=m.n;$('nPack').value=m.packing||'';$('nVar').value=m.variedad||'';$('nTurno').value=m.turno||'DIURNO';$('nFundo').value=m.fundo||'';$('nLote').value=m.lote||'';$('nObs').value=m.obs||'';
   show('nueva')}
 function renderEditRac(){const box=$('eRac');box.textContent='';const m=editId&&M[editId];$('eRacT').hidden=box.hidden=!m;$('nRbox').hidden=!!m;$('nNote').hidden=!!m;if(!m)return;
   if(!m.racimos.length){const d=document.createElement('div');d.className='empty';d.textContent='Sin racimos todavía.';box.appendChild(d);return}
@@ -986,7 +1002,7 @@ function renderEditRac(){const box=$('eRac');box.textContent='';const m=editId&&
 function saveEdit(){const m=M[editId];if(!m){editId=null;return}const n=parseInt($('nN').value);const v=$('nVar').value.trim().toUpperCase();
   if(!n){toast('Falta el N° de muestra');return}if(!v){toast('Falta la variedad');return}
   let id=editId;const nid='m'+n;if(nid!==editId){if(M[nid]){toast('Ya existe la muestra #'+n);return}M[nid]=m;delete M[editId];if(NEWM[editId]){delete NEWM[editId];NEWM[nid]=true}else NEWM[nid]=true;LOG.forEach(x=>{if(x.id===editId)x.id=nid});if(Q[editId]){delete Q[editId]}id=nid}
-  Object.assign(m,{n,fecha:$('nFecha').value,hora:$('nHora').value,salida:$('nSal').value,llegada:$('nLle').value,packing:$('nPack').value,variedad:v,turno:$('nTurno').value,fundo:$('nFundo').value.trim().toUpperCase(),lote:$('nLote').value.trim(),obs:$('nObs').value.trim(),editado:new Date().toISOString()});
+  Object.assign(m,{n,fecha:$('nFecha').value,hora:$('nHora').value,salida:$('nSal').value,llegada:$('nLle').value,temp:(v=>v===''?'':Number(v))(($('nTemp').value||'').trim().replace(',','.')),packing:$('nPack').value,variedad:v,turno:$('nTurno').value,fundo:$('nFundo').value.trim().toUpperCase(),lote:$('nLote').value.trim(),obs:$('nObs').value.trim(),editado:new Date().toISOString()});
   m.racimos.forEach((r,i)=>{const e=$('er_'+i);if(e&&e.value.trim()&&e.value.trim()!==r.r){r.r=e.value.trim().toUpperCase()}});
   if(!NEWM[id])LOG.push({id,r:'',k:-1,v:null,t:Date.now()});
   saveLog();if(API)Q[id]=true;saveLocal();curM=id;LS.set('ccp_curM',id);editId=null;['nFecha','nN','nLote','nObs'].forEach(x=>$(x).value='');toast('Muestra #'+n+' actualizada');show('pesar');setSync()}
