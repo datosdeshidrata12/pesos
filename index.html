@@ -172,7 +172,7 @@ body{padding-bottom:calc(200px + env(safe-area-inset-bottom,0px))}
 .gbolsa label{font-weight:700;font-size:13px}.gbolsa label small{display:block;font-weight:500;font-size:11px;color:var(--muted)}
 .gbin{display:flex;align-items:center;gap:6px}.gbin input{width:72px;text-align:center;font-size:16px;font-weight:700;padding:8px}.gbin span{color:var(--muted);font-weight:700}
 .gt th.hasb::after{content:"− bolsa";display:block;font-size:9px;color:var(--warn);font-weight:700}
-/* Comparativo: colores de etapas (secuencia campo → frío) y campañas (como tu Excel: gris, naranja, azul) */
+.delm{width:100%;border-color:var(--up)!important;color:var(--up)!important}/* Comparativo: colores de etapas (secuencia campo → frío) y campañas (como tu Excel: gris, naranja, azul) */
 :root{--heat:#e0453a;--s0:#9cc5a1;--s1:#5fae7b;--s2:#2f8a6a;--s3:#2c6e8f;--s4:#3b4f9a;--s5:#8a5fb0;--c24:#a3a9a6;--c25:#ec8a2f;--c26:#1f5b99}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--s0:#a8d5ad;--s1:#6cc08b;--s2:#3fa682;--s3:#4a9cc4;--s4:#6f84d6;--s5:#b48ae0;--c24:#8b918e;--c25:#f39a48;--c26:#5aa2ea}}
 :root[data-theme="dark"]{--s0:#a8d5ad;--s1:#6cc08b;--s2:#3fa682;--s3:#4a9cc4;--s4:#6f84d6;--s5:#b48ae0;--c24:#8b918e;--c25:#f39a48;--c26:#5aa2ea}
@@ -366,6 +366,7 @@ body{padding-bottom:calc(200px + env(safe-area-inset-bottom,0px))}
     <p class="note" id="nNote">Pon 0 racimos si prefieres crearlos al anotar (por N° de racimo, en el orden que lleguen). Al guardar pasas directo a pesar <b>Campo + Recepción</b>.</p>
     <h2 id="eRacT" hidden>Racimos de la muestra</h2>
     <div class="card" id="eRac" hidden></div>
+    <button class="btn sec delm" id="bDelM" type="button" hidden>Eliminar esta muestra</button>
   </section>
 
   <!-- PENDIENTES -->
@@ -736,17 +737,24 @@ let API=LS.get('ccp_api','')||API_DEF, lastOk=LS.get('ccp_last','');
 if(!LS.get('ccp_fix_fechas',false)){for(const id in BASE){const m=M[id],b=BASE[id];if(m&&b&&b.fecha&&m.fecha&&m.fecha!==b.fecha&&addDays(m.fecha,1)===b.fecha){m.fecha=b.fecha;Q[id]=true}}saveLocal();LS.set('ccp_fix_fechas',true)} // corrige fechas que la hoja corrió un día
 if(!LS.get('ccp_api_init',false)){LS.set('ccp_api',API);Object.keys(M).forEach(id=>Q[id]=true);saveLocal();LS.set('ccp_api_init',true)} // primera vez: sube todo lo de este equipo
 function pendCount(){return Object.keys(NEWM).length+new Set(LOG.filter(x=>!NEWM[x.id]).map(x=>x.id)).size}
-function setSync(){const n=Object.keys(Q).length,el=$('sync');online=navigator.onLine;
+function setSync(){const n=new Set([...Object.keys(Q),...OPS.bm,...OPS.br.map(x=>x.split('_')[0]),...OPS.cl.map(x=>x.id.split('_')[0])]).size,el=$('sync');online=navigator.onLine;
   if(!API){const p=pendCount();el.classList.toggle('pend',p>0);el.classList.remove('off');$('syncTxt').textContent=p?p+' muestra'+(p>1?'s':'')+' sin exportar':'Todo exportado';return}
   el.classList.toggle('pend',n>0&&online);el.classList.toggle('off',!online);
   $('syncTxt').textContent=!online?(n?'Sin señal · '+n+' guardadas aquí':'Sin señal'):syncing?'Subiendo…':n?'Subir ('+n+')':'Todo subido';const bs=$('bSubir');if(bs){bs.textContent=syncing?'Subiendo…':n?'Subir a la hoja ('+n+')':'Actualizar desde la hoja';bs.classList.toggle('pri',n>0)}}
-function merge(rem){const nm=Object.assign({},rem||{});for(const id in Q)if(M[id])nm[id]=M[id];M=nm;saveLocal();if(!editing)renderAll()}
+let OPS=Object.assign({bm:[],br:[],cl:[]},LS.get('ccp_ops',{}));const saveOps=()=>LS.set('ccp_ops',OPS);
+const opsN=()=>OPS.bm.length+OPS.br.length+OPS.cl.length;
+function opAdd(t,v){const key=JSON.stringify(v);if(!OPS[t].some(x=>JSON.stringify(x)===key))OPS[t].push(v);saveOps()}
+function opDel(t,f){OPS[t]=OPS[t].filter(x=>!f(x));saveOps()}
+function merge(rem){const nm=Object.assign({},rem||{});OPS.bm.forEach(id=>{if(!Q[id])delete nm[id]});
+  OPS.br.forEach(rid=>{const mid=rid.split('_')[0],r=rid.slice(mid.length+1);if(nm[mid]&&!Q[mid])nm[mid].racimos=nm[mid].racimos.filter(x=>x.r!==r)});
+  for(const id in Q)if(M[id])nm[id]=M[id];M=nm;saveLocal();if(!editing)renderAll()}
 async function call(body){const r=await fetch(API,body?{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(body)}:{method:'GET'});
   const j=await r.json();if(!j.ok)throw new Error(j.error||'error');return j}
 async function pushAll(force){online=navigator.onLine;if(syncing||!API||!online)return setSync();syncing=true;setSync();
   try{const ids=Object.keys(Q);let j;
-    if(ids.length){const snap={};ids.forEach(id=>snap[id]=JSON.stringify(M[id]));
-      j=await call({muestras:ids.filter(id=>M[id]).map(id=>Object.assign({id},M[id]))});
+    if(ids.length||opsN()){const snap={};ids.forEach(id=>snap[id]=JSON.stringify(M[id]));const sent=JSON.parse(JSON.stringify(OPS));
+      j=await call({muestras:ids.filter(id=>M[id]).map(id=>Object.assign({id},M[id])),borrarMuestras:sent.bm,borrarRacimos:sent.br,limpiar:sent.cl});
+      ['bm','br','cl'].forEach(t=>{const ks=new Set(sent[t].map(x=>JSON.stringify(x)));OPS[t]=OPS[t].filter(x=>!ks.has(JSON.stringify(x)))});saveOps();
       ids.forEach(id=>{if(JSON.stringify(M[id])===snap[id]){delete Q[id];delete NEWM[id];LOG=LOG.filter(x=>x.id!==id)}});saveLog();}   // si cambió mientras subía, queda para la próxima
     else if(force||!lastOk||Date.now()-Date.parse(lastOk)>60000){j=await call(null)}
     if(j){lastOk=new Date().toISOString();LS.set('ccp_last',lastOk);merge(j.muestras)}
@@ -807,7 +815,7 @@ function renderPesar(){fillSel();const m=M[curM];$('gCard').hidden=!m;$('gEmpty'
 let BOL=LS.get('ccp_bolsa',{});const bolsaDe=m=>{const b=m?num(BOL['m'+m.n]):null;return b!=null&&b>0?b:0};
 function commitCell(i,k,inp){const m=M[curM];if(!m||!m.racimos[i])return;let v=num(inp.value.replace(',','.'));const old=num(m.racimos[i].w[k]);
   const bo=k>=5&&inp.dataset.net!==inp.value?bolsaDe(m):0;if(v!=null&&bo){v=Math.round((v-bo)*100)/100;inp.value=String(v).replace('.',',');inp.dataset.net=inp.value;toast(ST[k]+' '+m.racimos[i].r+': '+String(v+bo).replace('.',',')+' − '+String(bo).replace('.',',')+' bolsa = '+String(v).replace('.',','))}
-  if(old===v||(old==null&&v==null)){editing=false;return}m.racimos[i].w[k]=v;LOG.push({id:curM,r:m.racimos[i].r,k,v,t:Date.now()});saveLog();m.editado=new Date().toISOString();if(API)Q[curM]=true;saveLocal();editing=false;
+  if(old===v||(old==null&&v==null)){editing=false;return}m.racimos[i].w[k]=v;{const rid=curM+'_'+m.racimos[i].r;if(v==null)opAdd('cl',{id:rid,k});else opDel('cl',x=>x.id===rid&&x.k===k)}LOG.push({id:curM,r:m.racimos[i].r,k,v,t:Date.now()});saveLog();m.editado=new Date().toISOString();if(API)Q[curM]=true;saveLocal();editing=false;
   for(let kk=0;kk<9;kk++){const c=$('g_'+i+'_'+kk);if(c){const td=c.parentNode,keep=[...td.classList].filter(x=>x==='cur'||x==='sep');td.className=[cellFlag(m.racimos[i].w,kk),...keep].filter(Boolean).join(' ')}}gSummary();setSync()}
 function focusNext(i,k){const m=M[curM];let nk=k+1,ni=i;if(nk>8){ni=i+1;nk=m.racimos[ni]?m.racimos[ni].w.findIndex(v=>num(v)==null):0;if(nk<0)nk=0}const c=$('g_'+ni+'_'+nk);if(c){c.focus();c.select&&c.select()}else{const g=$('gR');g.value='';g.focus()}}
 function gSummary(){const m=M[curM];if(!m)return;const a=analyze(m);const S=$('gSum');S.textContent='';const add=(t,n,cls)=>{const sp=document.createElement('span');sp.className='pill '+cls;sp.textContent=n+' '+t;S.appendChild(sp)};
@@ -1002,20 +1010,23 @@ $('fImp').addEventListener('change',e=>{const f=e.target.files[0];if(f)importar(
 function openEdit(){const m=M[curM];if(!m)return;const ae=document.activeElement;if(ae&&ae.blur)ae.blur();editId=curM;fillLists();
   $('nFecha').value=m.fecha||'';$('nHora').value=m.hora||'';$('nSal').value=m.salida||'';$('nLle').value=m.llegada||'';$('nTemp').value=m.temp==null||m.temp===''?'':String(m.temp).replace('.',',');$('nN').value=m.n;$('nPack').value=m.packing||'';$('nVar').value=m.variedad||'';$('nTurno').value=m.turno||'DIURNO';$('nFundo').value=m.fundo||'';$('nLote').value=m.lote||'';$('nObs').value=m.obs||'';
   show('nueva')}
-function renderEditRac(){const box=$('eRac');box.textContent='';const m=editId&&M[editId];$('eRacT').hidden=box.hidden=!m;$('nRbox').hidden=!!m;$('nNote').hidden=!!m;if(!m)return;
+function renderEditRac(){const box=$('eRac');box.textContent='';const m=editId&&M[editId];{const b=$('bDelM');b.hidden=!m;b.dataset.ok='';b.textContent=m?'Eliminar la muestra #'+m.n:''}$('eRacT').hidden=box.hidden=!m;$('nRbox').hidden=!!m;$('nNote').hidden=!!m;if(!m)return;
   if(!m.racimos.length){const d=document.createElement('div');d.className='empty';d.textContent='Sin racimos todavía.';box.appendChild(d);return}
-  m.racimos.forEach((r,i)=>{const row=document.createElement('div');row.className='erac';const l=document.createElement('div');const inp=document.createElement('input');inp.value=r.r;inp.style.maxWidth='110px';inp.id='er_'+i;
+  m.racimos.forEach((r,i)=>{const row=document.createElement('div');row.className='erac';const l=document.createElement('div');const inp=document.createElement('input');inp.value=r._nr||r.r;inp.style.maxWidth='110px';inp.id='er_'+i;
     const sm=document.createElement('small');sm.textContent=' '+r.w.filter(v=>num(v)!=null).length+' pesos';l.append(inp,sm);
-    const del=document.createElement('button');del.type='button';del.textContent='Quitar';del.onclick=()=>{if(del.dataset.ok){m.racimos.splice(i,1);LOG.push({id:editId,r:r.r,k:-1,v:null,t:Date.now()});saveLog();if(API)Q[editId]=true;saveLocal();renderEditRac();toast(r.r+' quitado')}else{del.dataset.ok=1;del.textContent='¿Seguro? toca otra vez'}};
+    const del=document.createElement('button');del.type='button';del.textContent='Quitar';del.onclick=()=>{if(del.dataset.ok){m.racimos.forEach((rr,ii)=>{const e=$('er_'+ii);if(e)rr._nr=e.value});m.racimos.splice(i,1);{const rid=editId+'_'+r.r;opAdd('br',rid);opDel('cl',x=>x.id===rid)}LOG.push({id:editId,r:r.r,k:-1,v:null,t:Date.now()});saveLog();if(API)Q[editId]=true;saveLocal();renderEditRac();toast(r.r+' quitado')}else{del.dataset.ok=1;del.textContent='¿Seguro? toca otra vez'}};
     row.append(l,del);box.appendChild(row)})}
 function saveEdit(){const m=M[editId];if(!m){editId=null;return}const n=parseInt($('nN').value);const v=$('nVar').value.trim().toUpperCase();
   if(!n){toast('Falta el N° de muestra');return}if(!v){toast('Falta la variedad');return}
-  let id=editId;const nid='m'+n;if(nid!==editId){if(M[nid]){toast('Ya existe la muestra #'+n);return}M[nid]=m;delete M[editId];if(NEWM[editId]){delete NEWM[editId];NEWM[nid]=true}else NEWM[nid]=true;LOG.forEach(x=>{if(x.id===editId)x.id=nid});if(Q[editId]){delete Q[editId]}id=nid}
+  let id=editId;const nid='m'+n;if(nid!==editId){if(M[nid]){toast('Ya existe la muestra #'+n);return}M[nid]=m;delete M[editId];if(NEWM[editId]){delete NEWM[editId];NEWM[nid]=true}else NEWM[nid]=true;LOG.forEach(x=>{if(x.id===editId)x.id=nid});if(Q[editId]){delete Q[editId]}if(!NEWM[nid]||true){opAdd('bm',editId);opDel('br',x=>x.startsWith(editId+'_'));opDel('cl',x=>x.id.startsWith(editId+'_'))}id=nid}
   Object.assign(m,{n,fecha:$('nFecha').value,hora:$('nHora').value,salida:$('nSal').value,llegada:$('nLle').value,temp:(v=>v===''?'':Number(v))(($('nTemp').value||'').trim().replace(',','.')),packing:$('nPack').value,variedad:v,turno:$('nTurno').value,fundo:$('nFundo').value.trim().toUpperCase(),lote:$('nLote').value.trim(),obs:$('nObs').value.trim(),editado:new Date().toISOString()});
-  m.racimos.forEach((r,i)=>{const e=$('er_'+i);if(e&&e.value.trim()&&e.value.trim()!==r.r){r.r=e.value.trim().toUpperCase()}});
+  m.racimos.forEach((r,i)=>{delete r._nr;const e=$('er_'+i);if(e&&e.value.trim()&&e.value.trim().toUpperCase()!==r.r){const nr=e.value.trim().toUpperCase();if(id===editId){opAdd('br',id+'_'+r.r);opDel('cl',x=>x.id===id+'_'+r.r)}r.r=nr}});
   if(!NEWM[id])LOG.push({id,r:'',k:-1,v:null,t:Date.now()});
   saveLog();if(API)Q[id]=true;saveLocal();curM=id;LS.set('ccp_curM',id);editId=null;['nFecha','nN','nLote','nObs'].forEach(x=>$(x).value='');toast('Muestra #'+n+' actualizada');show('pesar');setSync()}
 $('bEdit').onclick=openEdit;
+$('bDelM').onclick=()=>{const b=$('bDelM'),id=editId,m=M[id];if(!m)return;if(!b.dataset.ok){b.dataset.ok=1;b.textContent='¿Seguro? Se borra de la hoja al Subir. Toca otra vez';return}
+  delete M[id];delete Q[id];const nueva=NEWM[id];delete NEWM[id];LOG=LOG.filter(x=>x.id!==id);saveLog();opDel('br',x=>x.startsWith(id+'_'));opDel('cl',x=>x.id.startsWith(id+'_'));if(!nueva||API)opAdd('bm',id);
+  saveLocal();editId=null;curM='';LS.set('ccp_curM','');['nFecha','nN','nLote','nObs','nSal','nLle','nTemp'].forEach(x=>$(x).value='');toast('Muestra #'+m.n+' eliminada'+(API?' · toca Subir para borrarla de la hoja':''));show('pesar');setSync()};
 $('bGuardar').onclick=()=>{if(view==='pesar')savePesar();else if(view==='nueva')saveNueva()};
 function renderAll(){if(view==='pesar')renderPesar();else if(view==='nueva'){fillLists();prepNueva();renderEditRac()}else if(view==='pend')renderPend();else if(view==='comp')compRender($('v-comp'),M,{clickable:true,onOpen:id=>{curM=id;LS.set('ccp_curM',id);curE=null;show('pesar')}});else renderExp()}
 renderAll();setSync();if(API&&navigator.onLine&&!Object.keys(Q).length)pushAll(true); // al abrir solo baja lo nuevo si no hay nada pendiente
