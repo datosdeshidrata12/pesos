@@ -360,7 +360,17 @@ body.xmas .xd-l{width:112px;height:78px}body.xmas .xd-r{width:104px;height:68px;
 body.xmas .pbx.r.up,body.xmas .pbx.z.up{background:linear-gradient(180deg,#f8efe0,#ece0cb)!important;border-color:#e7dcc3!important;min-height:0}
 body.xmas .pbx.up .n,body.xmas .pbx.up .t{color:#b5101a!important;font-size:14px!important}body.xmas .pbx.up .w{color:#6d6a5d!important}
 @media (max-width:560px){body.xmas .gt td.up input{width:78%;margin:0 auto;display:block;padding:3px 0;border-radius:10px;font-size:12.5px}}
-@media (max-width:560px){body.xmas .gt input{padding:6px 0}body.xmas .gt td{padding:0}}/* Comparativo: colores de etapas (secuencia campo → frío) y campañas (como tu Excel: gris, naranja, azul) */
+@media (max-width:560px){body.xmas .gt input{padding:6px 0}body.xmas .gt td{padding:0}}
+#tRange{border:0!important;outline:none!important;box-shadow:inset 0 1px 3px #0003!important}#tRange:focus-visible{outline:2px solid var(--warn)!important;outline-offset:3px}
+.bar .in:not(:has(#bNueva:not([hidden]))){grid-template-columns:1fr}
+@media (min-width:561px){
+ body.xmas .xd-l{left:max(0px,calc(50% - 420px))}body.xmas .xd-r{right:max(0px,calc(50% - 420px))}
+ body.xmas .xscene{left:50%;right:auto;width:min(100%,860px);transform:translateX(-50%);height:120px;background-size:100% auto!important;-webkit-mask:linear-gradient(90deg,transparent,#000 12%,#000 88%,transparent);mask:linear-gradient(90deg,transparent,#000 12%,#000 88%,transparent)}
+ body.xmas .bar{background:linear-gradient(180deg,transparent,#041a0ccc 40%);border-top:0}
+ body.xmas .bar .in{max-width:720px}
+ body.xmas header{padding-block:56px 8px!important}
+}
+/* Comparativo: colores de etapas (secuencia campo → frío) y campañas (como tu Excel: gris, naranja, azul) */
 :root{--heat:#e0453a;--s0:#9cc5a1;--s1:#5fae7b;--s2:#2f8a6a;--s3:#2c6e8f;--s4:#3b4f9a;--s5:#8a5fb0;--c24:#a3a9a6;--c25:#ec8a2f;--c26:#1f5b99}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--s0:#a8d5ad;--s1:#6cc08b;--s2:#3fa682;--s3:#4a9cc4;--s4:#6f84d6;--s5:#b48ae0;--c24:#8b918e;--c25:#f39a48;--c26:#5aa2ea}}
 :root[data-theme="dark"]{--s0:#a8d5ad;--s1:#6cc08b;--s2:#3fa682;--s3:#4a9cc4;--s4:#6f84d6;--s5:#b48ae0;--c24:#8b918e;--c25:#f39a48;--c26:#5aa2ea}
