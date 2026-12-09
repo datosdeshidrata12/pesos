@@ -370,7 +370,36 @@ body.xmas .pbx.up .n,body.xmas .pbx.up .t{color:#b5101a!important;font-size:14px
  body.xmas .bar .in{max-width:720px}
  body.xmas header{padding-block:56px 8px!important}
 }
-/* Comparativo: colores de etapas (secuencia campo → frío) y campañas (como tu Excel: gris, naranja, azul) */
+
+/* ===== compu ancha: aprovechar los espacios ===== */
+@media (min-width:1000px){
+ main,.hrow,.bar .in{max-width:min(1320px,94vw)!important}
+ .tabs{max-width:min(1320px,94vw);margin:0 auto}
+ #v-pesar{display:grid;grid-template-columns:minmax(320px,380px) 1fr;gap:14px;align-items:start}
+ #v-pesar>.card:first-child{grid-column:1;grid-row:1}
+ #v-pesar #gCard,#v-pesar #gEmpty{grid-column:2;grid-row:1/span 4}
+ #v-pesar #bSubir{grid-column:1;grid-row:2}#v-pesar>.note{grid-column:1;grid-row:3}
+ #v-pesar .gt{width:100%}#v-pesar .gt input{width:100%;min-width:52px}
+ #v-pend .pgrid{grid-template-columns:repeat(5,1fr)!important}#v-pend .pbx.up{grid-column:span 5!important}
+ #pendList .pit2{display:inline-flex;width:calc(50% - 6px);margin-right:6px;vertical-align:top}
+ body.xmas #v-nueva>.nbanner+.card{grid-template-columns:repeat(4,1fr)}
+ body.xmas #v-nueva .field:has(#nTemp),body.xmas #v-nueva .field:has(#nVar){grid-column:span 2}
+ body.xmas #v-nueva .field:has(#nObs){grid-column:1/-1}
+ body.xmas .gt tr.grp{display:table-row}
+ body.xmas .gt tr.grp th{text-align:left}
+ body.xmas .xd-l{left:max(0px,calc(50% - min(660px,47vw) - 40px))}body.xmas .xd-r{right:max(0px,calc(50% - min(660px,47vw) - 40px))}
+ body.xmas .xscene{width:min(1400px,100%)!important}
+}
+
+@media (min-width:561px){
+ body.xmas .xdeco{-webkit-mask:radial-gradient(ellipse 70% 75% at 50% 45%,#000 55%,transparent 100%);mask:radial-gradient(ellipse 70% 75% at 50% 45%,#000 55%,transparent 100%)}
+}
+@media (min-width:1000px){
+ .tabs{width:100%}
+ body.xmas .xscene{left:auto!important;right:0!important;transform:none!important;width:520px!important;height:125px!important;-webkit-mask:linear-gradient(90deg,transparent,#000 30%)!important;mask:linear-gradient(90deg,transparent,#000 30%)!important}
+ body.xmas .xscene::after{content:"";position:fixed;left:0;bottom:0;width:300px;height:125px;background:inherit;transform:scaleX(-1);-webkit-mask:linear-gradient(90deg,transparent,#000 30%);mask:linear-gradient(90deg,transparent,#000 30%)}
+}
+.bar .in:has(>[hidden]){grid-template-columns:1fr}@media (min-width:1000px){.bar .in:has(>[hidden]) .btn{max-width:420px;justify-self:center;width:100%}}/* Comparativo: colores de etapas (secuencia campo → frío) y campañas (como tu Excel: gris, naranja, azul) */
 :root{--heat:#e0453a;--s0:#9cc5a1;--s1:#5fae7b;--s2:#2f8a6a;--s3:#2c6e8f;--s4:#3b4f9a;--s5:#8a5fb0;--c24:#a3a9a6;--c25:#ec8a2f;--c26:#1f5b99}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--s0:#a8d5ad;--s1:#6cc08b;--s2:#3fa682;--s3:#4a9cc4;--s4:#6f84d6;--s5:#b48ae0;--c24:#8b918e;--c25:#f39a48;--c26:#5aa2ea}}
 :root[data-theme="dark"]{--s0:#a8d5ad;--s1:#6cc08b;--s2:#3fa682;--s3:#4a9cc4;--s4:#6f84d6;--s5:#b48ae0;--c24:#8b918e;--c25:#f39a48;--c26:#5aa2ea}
